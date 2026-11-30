@@ -347,8 +347,8 @@ $("#dl").onclick=e=>{
   if(d.open){openChat(d.open);return}
   if(d.hc){openChat(d.hc);if(d.hm)setTimeout(()=>{const r=$(`.row[data-id="${d.hm}"]`);if(r){r.scrollIntoView({block:"center"});r.classList.add("flash");setTimeout(()=>r.classList.remove("flash"),1500)}},60)}
 };
-function doNew(t){selMode=false;newChat(t);render();syncSel();closeAll();$("#ta").focus()}
-function askNew(){if(busy)return toast("AI 正在回复，先停止或等它回完");if(!G.winTpls.length){doNew(null);return}closeAll();menuMsg=null;$("#menuBody").innerHTML=`<button data-nt="-1">空白窗口</button>`+G.winTpls.map((t,i)=>`<button data-nt="${i}">套用模板：${esc(t.name)}</button>`).join("")+`<button data-a="x" style="color:var(--sub)">取消</button>`;show("#sMenu")}
+function doNew(t){selMode=false;newChat(t);render();syncSel();closeAll();toast("已新建窗口");$("#ta").focus()}
+function askNew(){if(busy)return toast("AI 正在回复，先停止或等它回完");const cur=chat();if(!G.winTpls.length){if(cur&&!cur.msgs.length&&!cur.persona&&!cur.remind){closeAll();toast("当前已经是空白新窗口，直接输入就行");$("#ta").focus();return}doNew(null);return}closeAll();menuMsg=null;$("#menuBody").innerHTML=`<button data-nt="-1">空白窗口</button>`+G.winTpls.map((t,i)=>`<button data-nt="${i}">套用模板：${esc(t.name)}</button>`).join("")+`<button data-a="x" style="color:var(--sub)">取消</button>`;show("#sMenu")}
 $("#bNew").onclick=$("#dNew").onclick=askNew;
 const numOr=(v,lo,hi,fl)=>{const n=fl?parseFloat(v):parseInt(v);return isNaN(n)?"":Math.min(hi,Math.max(lo,n))};
 function fillGroupSel(sel,pref){sel.innerHTML=G.groups.map((g,i)=>`<option value="${i}">${esc(g.name)}</option>`).join("");const i=G.groups.findIndex(g=>g.name===pref);sel.value=String(i>=0?i:0)}
