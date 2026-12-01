@@ -217,6 +217,13 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .nwm{display:none;flex-direction:column;gap:8px;padding:0 12px 10px}.nwm.show{display:flex}
 .nwm .btn{text-align:left;justify-content:flex-start;width:100%}
 #msgs{padding-bottom:6px}
+.rail.closed .rtools{display:none}
+.rail.closed{padding:3px}
+.rt .chev{display:none}.rail:not(.closed) .rt .chev{display:block}.rail:not(.closed) .rt .gridic{display:none}
+.rail:not(.closed) .rt{color:var(--sub)}
+.rtools{display:flex;flex-direction:column;gap:2px;padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+#rDot{display:none;top:2px;right:2px;min-width:10px;width:10px;height:10px;padding:0;border-radius:50%}
+.rail:not(.closed) #rDot{display:none!important}
 </style>
 </head>
 <body>
@@ -242,11 +249,13 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
       <textarea id="ta" rows="1" placeholder="问点什么…"></textarea>
       <button class="send" id="bSend">发送</button>
     </div>
-    <div class="rail" id="rail">
+    <div class="rail closed" id="rail"><div class="rtools" id="rtools">
       <button class="rb" id="bNew" aria-label="记事本"><svg viewBox="0 0 24 24" class="ic"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg></button>
       <button class="rb" id="bMem" aria-label="本窗口记忆"><svg viewBox="0 0 24 24" class="ic"><path d="M12 5.2C11.2 3.9 9.6 3.3 8.2 3.9 6.6 4.5 5.8 6.1 6.2 7.6 4.7 8.2 4 9.9 4.6 11.4 3.7 12.5 3.8 14.2 4.9 15.1 4.8 16.7 6 18 7.6 18.1 8.2 19.5 9.8 20.1 11.2 19.5L12 19V5.2Z"/><path d="M12 5.2c.8-1.3 2.4-1.9 3.8-1.3 1.6.6 2.4 2.2 2 3.7 1.5.6 2.2 2.3 1.6 3.8 .9 1.1.8 2.8-.3 3.7.1 1.6-1.1 2.9-2.7 3-.6 1.4-2.2 2-3.6 1.4L12 19"/><path d="M9 10.5c1 .2 1.8-.3 2-1.2M15 10.5c-1 .2-1.8-.3-2-1.2M9.2 14.2c1-.4 1.8 0 2.3.8M14.8 14.2c-1-.4-1.8 0-2.3.8"/></svg><span class="bd" id="mBd"></span></button>
       <button class="rb" id="bWeb" aria-label="联网搜索"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3Z"/></svg></button>
       <button class="rb" id="bTpl" aria-label="常用提示词"><svg viewBox="0 0 24 24" class="ic"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button>
+    </div>
+      <button class="rb rt" id="rTog" aria-label="展开或收起功能栏"><svg viewBox="0 0 24 24" class="ic gridic"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg><svg viewBox="0 0 24 24" class="ic chev"><path d="M6 9l6 6 6-6"/></svg><span class="bd" id="rDot"></span></button>
     </div>
     <input type="file" id="fileAny" multiple hidden>
   </div>
@@ -723,6 +732,7 @@ function visOK(){const k=cfg(true);return !!(G.visP&&k.base&&k.key&&k.model)}
 function webOn(c){return c.web==="on"||(c.web!=="off"&&!!G.web)}
 function isDS(k){return /(^|\.)deepseek\.com/i.test((k.base||"").replace(/^https?:\/\//,""))}
 function migrateProv(){
+  if(Array.isArray(G.providers))G.providers.forEach(p=>{if(/googleapis/i.test(p.base||"")&&p.model==="gemini-2.5-flash")p.model="gemini-3.8-flash"});
   if(!Array.isArray(G.providers)||!G.providers.length){
     G.providers=[{id:"p1",name:"DeepSeek",base:G.base||DEF.base,model:G.model||DEF.model}];G.mainP="p1";SEC.keys=SEC.keys||{};if(SEC.key)SEC.keys.p1=SEC.key;
     if(G.vBase){G.providers.push({id:"p2",name:/googleapis/i.test(G.vBase)?"Gemini":"看图接口",base:G.vBase,model:G.vModel||""});G.visP="p2";if(SEC.vkey)SEC.keys.p2=SEC.vkey}else G.visP=""}
@@ -818,7 +828,7 @@ function refreshSums(){const g=id=>$("#"+id);const m=dP.find(x=>x.id===$("#uMain
 function loadSetUI(){dP=(G.providers||[]).map(x=>({id:x.id,name:x.name,base:x.base,model:x.model,key:keyOf(x.id)}));optsP($("#uMainP"),false,G.mainP);optsP($("#uVisP"),true,G.visP);renderPv();$("#uWeb").checked=!!G.web;$("#uWebModel").value=G.webModel||"deepseek-flash";$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt();refreshSums()}
 $("#pvEd").oninput=e=>{const t=e.target,i=t.dataset.pi;if(i===undefined)return;dP[+i][t.dataset.pf]=t.value;if(t.dataset.pf==="name"||t.dataset.pf==="key")keepSel();const sm=t.closest(".pv").querySelector("summary");sm.querySelector("b").textContent=dP[+i].name||"未命名";sm.querySelector("small").textContent=dP[+i].model||"";refreshSums()};
 $("#pvEd").onclick=e=>{const i=e.target.dataset.pdel;if(i===undefined)return;if(dP.length<=1)return toast("至少保留一个接口");if(!confirm(`删除接口「${dP[+i].name||"未命名"}」？`))return;dP.splice(+i,1);keepSel();renderPv();refreshSums()};
-$("#pvAdd").onchange=e=>{const t=e.target.value;e.target.value="";if(!t)return;const pre={deepseek:["DeepSeek","https://api.deepseek.com","deepseek-chat"],gemini:["Gemini","https://generativelanguage.googleapis.com/v1beta/openai","gemini-2.5-flash"],custom:["自定义","https://",""]}[t];dP.push({id:"p"+Math.random().toString(36).slice(2,8),name:pre[0],base:pre[1],model:pre[2],key:""});keepSel();renderPv();const d=document.querySelectorAll("#pvEd .pv");if(d.length)d[d.length-1].open=true;refreshSums()};
+$("#pvAdd").onchange=e=>{const t=e.target.value;e.target.value="";if(!t)return;const pre={deepseek:["DeepSeek","https://api.deepseek.com","deepseek-chat"],gemini:["Gemini","https://generativelanguage.googleapis.com/v1beta/openai","gemini-3.8-flash"],custom:["自定义","https://",""]}[t];dP.push({id:"p"+Math.random().toString(36).slice(2,8),name:pre[0],base:pre[1],model:pre[2],key:""});keepSel();renderPv();const d=document.querySelectorAll("#pvEd .pv");if(d.length)d[d.length-1].open=true;refreshSums()};
 ["uPersona","uRemind","uCtx","uTemp"].forEach(id=>$("#"+id).addEventListener("input",refreshSums));$("#uMainP").onchange=$("#uVisP").onchange=refreshSums;
 function renderTpEd(){$("#tpEd").innerHTML=G.groups.map((g,gi)=>`<div style="margin-bottom:14px"><div class="tp"><input data-gn="${gi}" value="${esc(g.name)}" style="font-weight:600"><button class="btn" data-gd="${gi}">删组</button></div>${g.items.map((t,ii)=>`<div class="tp"><input data-gi="${gi}" data-ii="${ii}" value="${esc(t)}"><button class="btn" data-di="${gi}:${ii}">删</button></div>`).join("")}<button class="btn" data-ga="${gi}" style="width:100%">＋ 添加提示词</button></div>`).join("")}
 $("#tpEd").oninput=e=>{const d=e.target.dataset;if(d.gn!==undefined)G.groups[+d.gn].name=e.target.value;else if(d.gi!==undefined)G.groups[+d.gi].items[+d.ii]=e.target.value};
@@ -857,7 +867,10 @@ let memId=null,noteId=null;
 function renderMem(){const c=chat();if(!c)return;$("#mList").innerHTML=c.mem.length?c.mem.map(x=>`<div class="mi" data-m="${x.id}"><div class="mt">${esc(x.text)}</div><div class="mb"><small>${fmt(x.ts)}</small><span><button class="nb" data-ma="edit">编辑</button><button class="nb" data-ma="copy">复制</button><button class="nb dl" data-ma="del">删除</button></span></div></div>`).join(""):'<div class="empty" style="margin:24px auto">这个窗口还没有记忆</div>'}
 function openMem(){if(!chat())return;renderMem();show("#sMem")}
 $("#bMem").onclick=openMem;
-function syncWeb(){const c=chat();$("#bWeb").classList.toggle("on",!!c&&webOn(c))}
+function syncWeb(){const c=chat(),on=!!c&&webOn(c);$("#bWeb").classList.toggle("on",on);const d=$("#rDot");if(d)d.style.display=on?"block":"none"}
+function setRail(open){$("#rail").classList.toggle("closed",!open);try{LS.setItem("pai_rail",open?"1":"0")}catch{}}
+$("#rTog").onclick=()=>setRail($("#rail").classList.contains("closed"));
+try{if(LS.getItem("pai_rail")==="1")setRail(true)}catch{}
 $("#bWeb").onclick=()=>{const c=chat();if(!c)return;c.web=webOn(c)?"off":"on";save();syncWeb();toast(webOn(c)?(isDS(cfg(false))?"本窗口已开启联网":"已开启，但联网只支持 DeepSeek 接口"):"本窗口已关闭联网")};
 $("#mClose").onclick=closeAll;
 $("#mAdd").onclick=()=>{eMode="memNew";memId=null;editMsg=null;$("#eTitle").textContent="新增记忆";$("#eHint").textContent="只对当前窗口生效，AI 每次回复都会参考。";$("#eText").value="";show("#sEdit");setTimeout(()=>$("#eText").focus(),250)};
