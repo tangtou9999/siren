@@ -373,7 +373,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
         <div id="pvEd"></div>
         <select id="pvAdd"><option value="">＋ 添加接口…</option><option value="deepseek">DeepSeek</option><option value="gemini">Gemini（能看图）</option><option value="custom">自定义（OpenAI 兼容）</option></select>
         <div class="f" style="margin-top:14px"><label>联网时使用的模型</label><input id="uWebModel" placeholder="deepseek-flash" autocapitalize="off" autocorrect="off"><div class="h">DeepSeek 官方要求联网搜索用 deepseek-flash 模型。联网只在选中 DeepSeek 接口、且不带图时生效。</div></div>
-        <div class="h">看图：DeepSeek 不能看图，想让 AI 看图就添加一个 Gemini 接口，然后在上面「看图用的接口」里选它。带图的提问走它，不带图的仍走对话接口。</div>
+        <div class="h">看图的分工：聊天始终用上面的「对话用的接口」（如 DeepSeek）。你发图片时，「看图用的接口」只负责把图片转成文字，转出来的文字交给对话接口去回答，所以回复速度和不带图时一样。识图结果会存在那条消息上，重新生成不会再识别一次。</div>
       </div>
     </details>
 
@@ -499,7 +499,7 @@ function msgHTML(m){
   const last=chat().msgs[chat().msgs.length-1]===m;
   const memL=chat().mem||[];const mc=(m.mem||[]).map(id=>memL.find(x=>x.id===id)).filter(Boolean).map(x=>`<div class="memcard" data-mc="1">🧠 <b>已存入本窗口记忆</b>（点开查看 / 编辑）<br>${esc(x.text.replace(/\s+/g," ").slice(0,60))}${x.text.length>60?"…":""}</div>`).join("");
   const meta=`<div class="meta"><span>${fmt(m.ts)}</span><button data-cp="${m.id}">复制</button><button data-sn="${m.id}">存记事本</button><button data-more="${m.id}">⋯</button>${!isMe&&last&&!busy?`<button data-regen="${m.id}">↻ 重新生成</button>`:""}${!isMe&&!busy&&!m.err||!isMe&&!busy&&m.err?`<button data-rr="${m.id}">↻＋提醒</button>`:""}</div>`;
-  return `<div class="row ${isMe?"me":"ai"}" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div class="col"><div class="bub ${m.err?"err":""}">${imgs}${fl}${body||(busy&&!isMe?'<span class="dots"><span></span><span></span><span></span></span>':"")}</div>${mc}${srcHTML(m)}${meta}</div></div>`}
+  return `<div class="row ${isMe?"me":"ai"}" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div class="col"><div class="bub ${m.err?"err":""}">${imgs}${fl}${body||(busy&&!isMe?(m.status?`<span style="color:var(--sub)">${esc(m.status)}</span>`:'<span class="dots"><span></span><span></span><span></span></span>'):"")}</div>${mc}${srcHTML(m)}${meta}</div></div>`}
 function srcHTML(m){return (m.srcs&&m.srcs.length)?`<div class="srcs">🌐 来源${m.srcs.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>`:""}
 async function fillImgs(root){for(const im of root.querySelectorAll("img[data-img]:not([src])")){const d=await getImg(im.dataset.img);if(d)im.src=d;else im.alt="图片已丢失"}}
 function render(keepScroll){
@@ -519,7 +519,7 @@ function lastRowUpdate(m){
   updT=now;
   const row=$(`.row[data-id="${m.id}"]`);if(!row){render();return}
   const box=$("#msgs"),atB=box.scrollHeight-box.scrollTop-box.clientHeight<120;
-  row.querySelector(".bub").innerHTML=m.text?md(m.text):(m.searching?'<span style="color:var(--sub)">🌐 正在联网搜索…</span>':'<span class="dots"><span></span><span></span><span></span></span>');
+  row.querySelector(".bub").innerHTML=m.text?md(m.text):(m.status?`<span style="color:var(--sub)">${esc(m.status)}</span>`:m.searching?'<span style="color:var(--sub)">🌐 正在联网搜索…</span>':'<span class="dots"><span></span><span></span><span></span></span>');
   if(G.follow){if(atB)box.scrollTop=box.scrollHeight}
   else if(row.offsetHeight<box.clientHeight-40){if(atB)box.scrollTop=box.scrollHeight}
   else if(!row.dataset.al){row.dataset.al="1";box.scrollTop+=row.getBoundingClientRect().top-box.getBoundingClientRect().top-8}
@@ -720,7 +720,7 @@ function buildMsgs(c,visionNow,imgData,extra){
   h.forEach((m,i)=>{const isLast=i===h.length-1;
     if(m.role==="user"&&m.imgs&&m.imgs.length){
       if(visionNow&&isLast){out.push({role:"user",content:[{type:"text",text:(ut(m)||"请看图")+tail},...imgData.map(d=>({type:"image_url",image_url:{url:d}}))]})}
-      else out.push({role:"user",content:(ut(m)+`\n[这条消息附了 ${m.imgs.length} 张图片${visionNow?"，已不再重复发送":""}]`).trim()+(isLast?tail:"")})
+      else out.push({role:"user",content:(ut(m)+(m.imgText?`\n\n【这条消息附带 ${m.imgs.length} 张图片，识图 AI 提取的内容如下（图片本身你看不到，按这段文字理解）】\n${m.imgText}`:`\n[这条消息附了 ${m.imgs.length} 张图片，但没有识图结果，你看不到图片内容]`)).trim()+(isLast?tail:"")})
     }else out.push({role:m.role,content:(m.role==="user"?(isLast?ut(m)+tail:ut(m)):m.text)});
   });
   return out}
@@ -740,6 +740,31 @@ function gemBody(msgs,temp,topp,maxTok,model){const o=gemConv(msgs);o.generation
 function gemUrl(model,stream){return "https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+(stream?":streamGenerateContent?alt=sse":":generateContent")}
 function gemText(j){const c=j&&j.candidates&&j.candidates[0];const ps=c&&c.content&&c.content.parts;return ps?ps.map(x=>x.thought?"":(x.text||"")).join(""):""}
 function gemBlock(j){const b=j&&j.promptFeedback&&j.promptFeedback.blockReason;if(b)return "Google 拒绝了这次请求（"+b+"）。换个说法，或调整人设后再试";const c=j&&j.candidates&&j.candidates[0];if(c&&c.finishReason&&/SAFETY|PROHIBITED|BLOCK/i.test(c.finishReason))return "Google 的安全过滤拦住了这条回复（"+c.finishReason+"）";return ""}
+const IMGPROMPT="你是识图助手，只负责把图片内容转写成文字，交给另一个 AI 阅读。\n聊天截图：按从上到下的顺序逐条转写，每条写清发送方（右侧气泡=「我」，左侧=「对方」）、时间戳、表情/图片/语音/引用等，保留原文，不要改写、不要评论、不要给建议。\n其他图片：详细描述画面，并转写图中全部文字。\n只输出提取结果。";
+async function extractImg(m){
+  const k=cfg(true),imgs=(await Promise.all((m.imgs||[]).map(getImg))).filter(Boolean);if(!imgs.length)throw new Error("图片已丢失");
+  const hint=(m.text||"").trim();const txt=IMGPROMPT+(hint?"\n用户随图说的话（仅供你判断重点，不要回答它）："+hint.slice(0,300):"");
+  const msgs=[{role:"user",content:[{type:"text",text:txt},...imgs.map(d=>({type:"image_url",image_url:{url:d}}))]}];
+  const ac=new AbortController();ctrl.signal.addEventListener("abort",()=>ac.abort());
+  if(isGem(k)){
+    const chain=[];const ok=(G.okModel||{})[k.id];if(ok)chain.push(ok);for(const x of [k.model,"gemini-2.5-flash","gemini-flash-latest","gemini-3-flash-preview","gemini-2.5-flash-lite"])if(x&&!chain.includes(x))chain.push(x);
+    let last=null;
+    for(let i=0;i<chain.length;i++){
+      const tc=new AbortController(),ab=()=>tc.abort();ac.signal.addEventListener("abort",ab);let tmo=false;const tm=i<chain.length-1?setTimeout(()=>{tmo=true;tc.abort()},12000):0;
+      try{
+        const r=await fetch(gemUrl(chain[i],false),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k.key},body:JSON.stringify(gemBody(msgs,0.2,null,4000,chain[i])),signal:tc.signal,referrerPolicy:"no-referrer",credentials:"omit"});
+        if(!r.ok){let t="";try{t=(await r.text()).slice(0,200)}catch{}last=new Error(`${r.status}：${t}`);if(i<chain.length-1&&[404,429,500,502,503,504].includes(r.status))continue;throw last}
+        const j=await r.json(),out=gemText(j).trim();if(!out){last=new Error(gemBlock(j)||"没有识别出内容");if(i<chain.length-1)continue;throw last}
+        if((G.okModel||{})[k.id]!==chain[i]){G.okModel=Object.assign({},G.okModel,{[k.id]:chain[i]});saveG()}
+        return out;
+      }catch(e){if(e.name==="AbortError"&&!tmo)throw e;last=e;if(i<chain.length-1)continue;throw e}
+      finally{clearTimeout(tm);ac.signal.removeEventListener("abort",ab)}
+    }
+    throw last||new Error("识图失败");
+  }
+  const r=await fetch(k.base.replace(/\/+$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},body:JSON.stringify({model:k.model,messages:msgs,stream:false,temperature:0.2}),signal:ac.signal,referrerPolicy:"no-referrer",credentials:"omit"});
+  if(!r.ok){let t="";try{t=(await r.text()).slice(0,200)}catch{}throw new Error(`${r.status}：${t}`)}
+  const j=await r.json(),out=((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"").trim();if(!out)throw new Error("没有识别出内容");return out}
 function cfg(vision){const p=provOf(vision?G.visP:G.mainP);return p?{id:p.id,base:p.base,key:keyOf(p.id),model:p.model}:{id:"",base:"",key:"",model:""}}
 function hasKey(){return !!cfg(false).key}
 function visOK(){const k=cfg(true);return !!(G.visP&&k.base&&k.key&&k.model)}
@@ -756,14 +781,15 @@ function migrateProv(){
 async function ask(c,reply,extra,retried){
   const lastUser=c.msgs[c.msgs.length-2];
   const hasImg=!!(lastUser&&lastUser.role==="user"&&lastUser.imgs&&lastUser.imgs.length);
-  const vision=hasImg&&visOK();
-  if(hasImg&&!vision&&!retried){if(!confirm("还没配置「看图接口」，DeepSeek 看不到图片。只把文字发给 AI 吗？\n（要让 AI 识图：⚙︎ 设置 →「看图接口」填写，例如 Gemini）")){c.msgs=c.msgs.filter(m=>m!==reply);save();render(true);return{ok:false}}}
+  const vision=false;const canSee=hasImg&&visOK();
+  if(hasImg&&!canSee&&!lastUser.imgText&&!retried){if(!confirm("还没配置「看图接口」，DeepSeek 看不到图片。只把文字发给 AI 吗？\n（要让 AI 识图：⚙︎ 设置 →「看图接口」填写，例如 Gemini）")){c.msgs=c.msgs.filter(m=>m!==reply);save();render(true);return{ok:false}}}
   const imgData=vision?(await Promise.all(lastUser.imgs.map(getImg))).filter(Boolean):[];
   const k=cfg(vision);
   if(!k.key){toast("请先在设置里填写 API Key");return{ok:false}}
   const url=k.base.replace(/\/+$/,"")+"/chat/completions";
   if(!/^https:\/\//i.test(url)){toast("接口地址必须以 https:// 开头");return{ok:false}}
   ctrl=new AbortController();busy=true;setSendUI();
+  if(hasImg&&canSee&&!lastUser.imgText){reply.status="🔍 正在识别图片…";render(true);try{lastUser.imgText=await extractImg(lastUser);save()}catch(e){busy=false;ctrl=null;setSendUI();reply.status="";reply.err=true;reply.text=e.name==="AbortError"?"":(e.message==="Failed to fetch"||e.message==="Load failed"?"识图失败：网络连接不上识图接口":"识图失败："+e.message);if(e.name==="AbortError"){c.msgs=c.msgs.filter(x=>x!==reply)}c.updated=Date.now();save();render(true);return{ok:e.name==="AbortError"}}reply.status="";}
   const useWeb=!vision&&webOn(c)&&isDS(k);
   if(webOn(c)&&!useWeb&&!retried)toast(vision?"带图提问不联网":"联网目前只支持 DeepSeek 接口，这次未联网");
   const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:buildMsgs(c,vision,imgData,extra),stream:true};
