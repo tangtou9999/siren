@@ -21,7 +21,7 @@ textarea,input,select{font:inherit;color:inherit;outline:none}
 .ib:active{background:var(--line)}
 .ttl{flex:1;min-width:0;text-align:center;font-weight:600;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:6px 4px;border-radius:10px}
 .ttl small{display:block;font-weight:400;font-size:11px;color:var(--sub);line-height:1.2}
-#msgs{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 12px 8px;-webkit-overflow-scrolling:touch}
+#msgs{overflow-anchor:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 12px 8px;-webkit-overflow-scrolling:touch}
 .empty{margin:18vh auto 0;text-align:center;color:var(--sub);font-size:14px;line-height:2}
 .empty b{display:block;font-size:20px;color:var(--text);margin-bottom:4px}
 .row{display:flex;flex-direction:column;margin-bottom:14px}
@@ -190,8 +190,7 @@ button:focus,input:focus,textarea:focus,select:focus{outline:none}
       <textarea id="ta" rows="1" placeholder="问点什么…"></textarea>
       <button class="send" id="bSend">发送</button>
     </div>
-    <input type="file" id="file" accept="image/*" multiple hidden>
-    <input type="file" id="fileT" multiple hidden>
+    <input type="file" id="fileAny" multiple hidden>
   </div>
 </div>
 
@@ -311,6 +310,8 @@ button:focus,input:focus,textarea:focus,select:focus{outline:none}
       <div class="f"><label>top_p</label><input id="uTopp" type="number" min="0.1" max="1" step="0.05" inputmode="decimal"></div>
     </div>
     <label class="chk"><input type="checkbox" id="uFix"> 全局默认开启自动纠偏（每个窗口可单独覆盖）：回复里出现「作为AI」「语言模型」「建议咨询专业人士」或本窗口禁用词时，自动带上纠偏提醒重发一次</label>
+    <div class="f" style="margin-top:14px"><label>AI 回复的显示方式</label><select id="uStream"><option value="live">边生成边显示（稳定，不乱晃）</option><option value="final">生成完再一次性显示（最不晃眼）</option></select></div>
+    <label class="chk"><input type="checkbox" id="uFollow"> 边生成边显示时，自动往下滚动跟随（长回复会一直往上顶，默认关）</label>
     <label class="chk"><input type="checkbox" id="uCopy"> 让 AI 把重要信息（账号、链接、成段文案、代码等）放进复制框，点一下就能复制</label>
 
     <div class="g">看图接口（可选）</div>
@@ -347,7 +348,7 @@ button:focus,input:focus,textarea:focus,select:focus{outline:none}
 const $=s=>document.querySelector(s);
 const LS=window.localStorage;
 const KS="pai_state_v1",KG="pai_settings_v1",KP="pai_secret_plain",KL="pai_lock_v1",KN="pai_notes_v1";
-const DEF={base:"https://api.deepseek.com",model:"deepseek-chat",persona:"",remind:"",ctx:20,head:0,temp:0.3,topp:0.8,autoFix:true,copyBox:true,vBase:"",vModel:"",winTpls:[],groups:[{name:"默认",items:["帮我把下面这段话润色得更自然：","用大白话解释一下：","帮我总结要点：","翻译成中文：","翻译成越南语："]},{name:"角色强化",items:["全程保持你的角色设定，不要跳出角色。","直接回答，不要铺垫和套话。","先给结论，再简单说明理由。"]}]};
+const DEF={base:"https://api.deepseek.com",model:"deepseek-chat",persona:"",remind:"",ctx:20,head:0,temp:0.3,topp:0.8,autoFix:true,copyBox:true,streamMode:"live",follow:false,vBase:"",vModel:"",winTpls:[],groups:[{name:"默认",items:["帮我把下面这段话润色得更自然：","用大白话解释一下：","帮我总结要点：","翻译成中文：","翻译成越南语："]},{name:"角色强化",items:["全程保持你的角色设定，不要跳出角色。","直接回答，不要铺垫和套话。","先给结论，再简单说明理由。"]}]};
 const PRE={stable:[0.3,0.8],std:[0.7,1],free:[1,0.95]};
 const BREAKS=["作为ai","作为一个ai","作为一名ai","作为人工智能","作为ai助手","我是一个ai","我是ai","ai语言模型","语言模型","人工智能助手","建议咨询专业人士","建议您咨询专业","建议咨询专业"];
 let S={chats:[],cur:null};
@@ -403,7 +404,7 @@ function renderTop(){const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.
 function msgHTML(m){
   const isMe=m.role==="user";
   const imgs=(m.imgs&&m.imgs.length)?`<div class="imgs">${m.imgs.map(id=>`<img data-img="${esc(id)}" alt="图片">`).join("")}</div>`:"";
-  const body=m.err?esc(m.text):md(m.text);
+  const body=m.err?esc(m.text):((busy&&!isMe&&G.streamMode==="final"&&chat().msgs[chat().msgs.length-1]===m)?"":md(m.text));
   const fl=(m.files&&m.files.length)?`<div class="fl">${m.files.map(f=>`<div class="fchip">📎 <span>${esc(f.name)}</span><small>${fsz(f.size)}</small></div>`).join("")}</div>`:"";
   const last=chat().msgs[chat().msgs.length-1]===m;
   const memL=chat().mem||[];const mc=(m.mem||[]).map(id=>memL.find(x=>x.id===id)).filter(Boolean).map(x=>`<div class="memcard" data-mc="1">🧠 <b>已存入本窗口记忆</b>（点开查看 / 编辑）<br>${esc(x.text.replace(/\s+/g," ").slice(0,60))}${x.text.length>60?"…":""}</div>`).join("");
@@ -413,12 +414,25 @@ async function fillImgs(root){for(const im of root.querySelectorAll("img[data-im
 function render(keepScroll){
   renderTop();const c=chat(),box=$("#msgs");const top=box.scrollTop,atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   box.classList.toggle("sel",selMode);
-  if(!c||!c.msgs.length){box.innerHTML=`<div class="empty"><b>有什么想问的？</b>${SEC.key?"直接输入就行。":"先点右上角 ⚙︎ 填好 API Key。"}<br>🖼 发图　⚡ 常用提示词　☰ 窗口与搜索</div>`;return}
+  if(!c||!c.msgs.length){box.innerHTML=`<div class="empty"><b>有什么想问的？</b>${SEC.key?"直接输入就行。":"先点右上角 ⚙︎ 填好 API Key。"}<br>📎 发图或文件　⚡ 常用提示词　🧠 记忆　☰ 窗口与搜索</div>`;return}
   box.innerHTML=c.msgs.map(msgHTML).join("");fillImgs(box);
   if(keepScroll)box.scrollTop=top;else if(atBottom||!keepScroll)box.scrollTop=box.scrollHeight;
   $("#sN").textContent=`已选 ${picked.size}`;
 }
-function lastRowUpdate(m){const row=$(`.row[data-id="${m.id}"]`);if(!row){render();return}const b=row.querySelector(".bub");const atB=$("#msgs").scrollHeight-$("#msgs").scrollTop-$("#msgs").clientHeight<120;b.innerHTML=(m.text?md(m.text):'<span class="dots"><span></span><span></span><span></span></span>');if(atB)$("#msgs").scrollTop=$("#msgs").scrollHeight}
+let updT=0,updP=false;
+function alignReply(m){const row=$(`.row[data-id="${m.id}"]`);if(!row)return;const box=$("#msgs");if(row.offsetHeight>=box.clientHeight-40)box.scrollTop+=row.getBoundingClientRect().top-box.getBoundingClientRect().top-8;else box.scrollTop=box.scrollHeight}
+function lastRowUpdate(m){
+  if(!busy||G.streamMode==="final")return;
+  const now=Date.now(),gap=110;
+  if(now-updT<gap){if(!updP){updP=true;setTimeout(()=>{updP=false;lastRowUpdate(m)},gap-(now-updT))}return}
+  updT=now;
+  const row=$(`.row[data-id="${m.id}"]`);if(!row){render();return}
+  const box=$("#msgs"),atB=box.scrollHeight-box.scrollTop-box.clientHeight<120;
+  row.querySelector(".bub").innerHTML=m.text?md(m.text):'<span class="dots"><span></span><span></span><span></span></span>';
+  if(G.follow){if(atB)box.scrollTop=box.scrollHeight}
+  else if(row.offsetHeight<box.clientHeight-40){if(atB)box.scrollTop=box.scrollHeight}
+  else if(!row.dataset.al){row.dataset.al="1";box.scrollTop+=row.getBoundingClientRect().top-box.getBoundingClientRect().top-8}
+}
 
 /* ---------- 窗口管理 ---------- */
 const TPLKEYS=["persona","remind","useG","useGR","rules","autoFix","ctx","head","temp","topp","group"];
@@ -480,7 +494,7 @@ function download(name,text,type){const a=document.createElement("a");const u=UR
 /* ---------- 消息菜单：复制 / 修改 / 删除 / 多选 ---------- */
 function openMenu(id){const c=chat(),m=c&&c.msgs.find(x=>x.id===id);if(!m||selMode)return;menuMsg=m;window.getSelection&&window.getSelection().removeAllRanges();
   $("#menuBody").innerHTML=`<button data-a="copy">复制整条</button><button data-a="mem">存入本窗口记忆</button><button data-a="note">存入记事本</button><button data-a="edit">修改内容${m.role==="assistant"?"（AI 之后会当作自己说的）":""}</button><button data-a="del" class="d">删除这一条</button><button data-a="clearN" class="d">清空最近几条…</button><button data-a="multi">多选</button><button data-a="x" style="color:var(--sub)">取消</button>`;show("#sMenu")}
-$("#menuBody").onclick=async e=>{const up=e.target.dataset.up;if(up){closeAll();(up==="img"?$("#file"):$("#fileT")).click();return}const nt=e.target.dataset.nt;if(nt!==undefined){closeAll();doNew(+nt>=0?G.winTpls[+nt]:null);return}const a=e.target.dataset.a;if(!a)return;const m=menuMsg;closeAll();if(!m)return;
+$("#menuBody").onclick=async e=>{const nt=e.target.dataset.nt;if(nt!==undefined){closeAll();doNew(+nt>=0?G.winTpls[+nt]:null);return}const a=e.target.dataset.a;if(!a)return;const m=menuMsg;closeAll();if(!m)return;
   if(a==="mem"){const t=(m.text||"").trim();if(!t)return toast("这条没有文字");const c=chat();c.mem.push({id:uid(),text:t.slice(0,2000),ts:Date.now()});save();renderTop();toast("已存入本窗口记忆")}
   else if(a==="note"){toast(addNote(m.text)?"已存入记事本":"这条没有文字")}
   else if(a==="copy"){toast(await copy(m.text)?"已复制":"复制失败")}
@@ -515,22 +529,62 @@ box.addEventListener("click",e=>{
   if(selMode){const r=e.target.closest(".row");if(r){const id=r.dataset.id;picked.has(id)?picked.delete(id):picked.add(id);render(true)}}
   const im=e.target.closest("img[data-img]");if(im&&im.src&&!selMode)window.open&&showImg(im.src)});
 function showImg(src){const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;z-index:150;background:#000e;display:flex;align-items:center;justify-content:center";const i=document.createElement("img");i.src=src;i.style.cssText="max-width:96vw;max-height:92vh;border-radius:8px";d.appendChild(i);d.onclick=()=>d.remove();document.body.appendChild(d)}
-let lpT=0;
-box.addEventListener("touchstart",e=>{if(selMode||e.target.closest(".cb,button,img,.ic,.memcard"))return;const r=e.target.closest(".row");if(!r)return;clearTimeout(lpT);lpT=setTimeout(()=>openMenu(r.dataset.id),520)},{passive:true});
-["touchend","touchmove","touchcancel"].forEach(n=>box.addEventListener(n,()=>clearTimeout(lpT),{passive:true}));
-box.addEventListener("contextmenu",e=>{const r=e.target.closest(".row");if(r&&!e.target.closest(".cb")){e.preventDefault();openMenu(r.dataset.id)}});
-
 /* ---------- 图片选择 / 输入框 ---------- */
-$("#bImg").onclick=()=>{if(busy)return toast("AI 正在回复，先停止或等它回完");closeAll();menuMsg=null;$("#menuBody").innerHTML=`<button data-up="img">上传图片</button><button data-up="file">上传文件（文本类：txt、md、csv、json、代码等）</button><button data-a="x" style="color:var(--sub)">取消</button>`;show("#sMenu")};
 const FMAX=60000;
 const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+"MB":Math.max(1,Math.round(n/1024))+"KB";
-$("#fileT").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs){if(pendingF.length>=3){toast("一次最多 3 个文件");break}
-  if(f.size>2*1024*1024){toast(`「${f.name}」超过 2MB，太大了`);continue}
-  try{let t=await f.text();if(t.slice(0,4000).includes("\u0000")||(t.match(/\uFFFD/g)||[]).length>20){toast(`「${f.name}」不是纯文本文件（PDF、Word 请先转成文本再传）`,3200);continue}
+$("#bImg").onclick=()=>$("#fileAny").click();
+/* ---- docx：本地解压 + 取正文，不上传、不依赖任何库 ---- */
+async function inflateRaw(raw,max){const ds=new DecompressionStream("deflate-raw");const w=ds.writable.getWriter();w.write(raw).catch(()=>{});w.close().catch(()=>{});const rd=ds.readable.getReader(),ch=[];let tot=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;tot+=value.length;if(tot>max){rd.cancel().catch(()=>{});throw new Error("文档内容太大")}ch.push(value)}
+  const out=new Uint8Array(tot);let o=0;ch.forEach(c=>{out.set(c,o);o+=c.length});return new TextDecoder().decode(out)}
+function docxText(xml){
+  const dec=s=>s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi,(m,g)=>{g=g.toLowerCase();if(g==="amp")return"&";if(g==="lt")return"<";if(g==="gt")return">";if(g==="quot")return'"';if(g==="apos")return"'";const n=g[1]==="x"?parseInt(g.slice(2),16):parseInt(g.slice(1),10);try{return String.fromCodePoint(n)}catch{return""}});
+  let out="";const re=/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|<w:tab\s*\/>|<w:(?:br|cr)\s*\/>|<\/w:p>|<\/w:tc>|<\/w:tr>/g;let m;
+  while((m=re.exec(xml))){const t=m[0];
+    if(m[1]!==undefined)out+=dec(m[1]);
+    else if(t.startsWith("<w:tab"))out+="\t";
+    else if(t.startsWith("<w:br")||t.startsWith("<w:cr"))out+="\n";
+    else if(t==="</w:p>")out+="\n";
+    else if(t==="</w:tc>"){if(out.endsWith("\n"))out=out.slice(0,-1);out+="\t"}
+    else if(t==="</w:tr>"){out=out.replace(/\t$/,"")+"\n"}}
+  return out.replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim()}
+async function readDocx(f){
+  if(typeof DecompressionStream==="undefined")throw new Error("当前浏览器版本太旧，读不了 docx，请更新系统，或另存为 txt 再传");
+  const buf=new Uint8Array(await f.arrayBuffer()),dv=new DataView(buf.buffer);
+  let e=-1;for(let i=buf.length-22;i>=Math.max(0,buf.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error("不是有效的 docx（加密或损坏的文件读不了）");
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true),ent=null;
+  for(let k=0;k<n&&p+46<=buf.length;k++){if(dv.getUint32(p,true)!==0x02014b50)break;
+    const method=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),us=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lho=dv.getUint32(p+42,true);
+    if(new TextDecoder().decode(buf.subarray(p+46,p+46+nl))==="word/document.xml"){ent={method,cs,us,lho};break}
+    p+=46+nl+xl+cl}
+  if(!ent)throw new Error("没找到正文，可能不是 Word 文档");
+  if(ent.us>40*1024*1024)throw new Error("文档内容太大");
+  if(ent.lho+30>buf.length||dv.getUint32(ent.lho,true)!==0x04034b50)throw new Error("docx 结构损坏");
+  const ds=ent.lho+30+dv.getUint16(ent.lho+26,true)+dv.getUint16(ent.lho+28,true);
+  if(ds+ent.cs>buf.length)throw new Error("docx 结构损坏");
+  const raw=buf.subarray(ds,ds+ent.cs);
+  const xml=ent.method===0?new TextDecoder().decode(raw):ent.method===8?await inflateRaw(raw,40*1024*1024):null;
+  if(xml===null)throw new Error("不支持的压缩方式");
+  return docxText(xml)}
+async function addImages(fs){for(const f of fs){if(pending.length>=6){toast("一次最多 6 张图");break}try{const data=await compress(f);const id=uid();await putImg(id,data);pending.push({id,data})}catch(err){toast(err.message)}}
+  if(pending.length&&!(G.vBase&&SEC.vkey&&G.vModel))toast("还没配置看图接口：图片只会保存，AI 看不到。到 ⚙︎ →「看图接口」填写后才能识图",4500)}
+async function addDocs(fs){for(const f of fs){if(pendingF.length>=3){toast("一次最多 3 个文件");break}
+  const ext=(f.name.split(".").pop()||"").toLowerCase();
+  if(ext==="doc"){toast(`「${f.name}」是旧版 Word，请在 Word 里另存为 .docx 再传`,3500);continue}
+  if(ext==="pdf"){toast("暂不支持 PDF，请先转成 docx 或 txt 再传",3500);continue}
+  if(/^(xls|xlsx|ppt|pptx|zip|rar|7z|mp3|mp4|mov|wav|m4a)$/.test(ext)){toast(`暂不支持 .${ext} 文件`,3000);continue}
+  const isDocx=ext==="docx";
+  if(f.size>(isDocx?10:2)*1024*1024){toast(`「${f.name}」超过 ${isDocx?10:2}MB，太大了`);continue}
+  try{let t;
+    if(isDocx){t=await readDocx(f);if(!t){toast(`「${f.name}」里没有读到文字（可能只有图片）`,3200);continue}}
+    else{t=await f.text();if(t.slice(0,4000).includes("\u0000")||(t.match(/�/g)||[]).length>20){toast(`「${f.name}」不是文本文件，读不了`,3200);continue}}
     let cut=false;if(t.length>FMAX){t=t.slice(0,FMAX);cut=true;toast(`「${f.name}」太长，只带入前 ${FMAX/10000} 万字`,3200)}
-    pendingF.push({name:f.name.slice(0,80),text:t,size:f.size,cut})}catch{toast("读取失败："+f.name)}}
-  renderPrev()};
-$("#file").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs){if(pending.length>=6){toast("一次最多 6 张");break}try{const data=await compress(f);const id=uid();await putImg(id,data);pending.push({id,data})}catch(err){toast(err.message)}}renderPrev();if(pending.length&&!(G.vBase&&SEC.vkey&&G.vModel))toast("还没配置看图接口：图片只会保存，AI 看不到。到 ⚙︎ →「看图接口」填写后才能识图",4500)};
+    pendingF.push({name:f.name.slice(0,80),text:t,size:f.size,cut})}catch(err){toast(err&&err.message?err.message:"读取失败："+f.name,3500)}}}
+$("#fileAny").onchange=async e=>{const fs=[...e.target.files];e.target.value="";
+  const isImg=f=>/^image\//.test(f.type)||/\.(jpe?g|png|gif|webp|heic|heif|bmp)$/i.test(f.name);
+  const im=fs.filter(isImg),dc=fs.filter(f=>!isImg(f));
+  if(im.length)await addImages(im);if(dc.length)await addDocs(dc);renderPrev()};
 function renderPrev(){$("#prev").innerHTML=pending.map((p,i)=>`<div><img src="${p.data}" alt=""><button data-rm="${i}" aria-label="移除">×</button></div>`).join("")+pendingF.map((f,i)=>`<div class="fp"><span>📎 ${esc(f.name)}</span><small>${fsz(f.size)}${f.cut?" · 已截断":""}</small><button data-rf="${i}" aria-label="移除">×</button></div>`).join("");$("#prev").style.display=(pending.length||pendingF.length)?"flex":"none"}
 $("#prev").onclick=e=>{const rf=e.target.dataset.rf;if(rf!==undefined){pendingF.splice(+rf,1);renderPrev();return}const i=e.target.dataset.rm;if(i===undefined)return;const p=pending.splice(+i,1)[0];delImg(p.id);renderPrev()};
 const ta=$("#ta");
@@ -604,7 +658,7 @@ async function ask(c,reply,extra,retried){
   }catch(e){
     if(e.name==="AbortError"){reply.text=hideMem(reply.text);if(!reply.text.trim()){c.msgs=c.msgs.filter(m=>m!==reply)}return{ok:true,aborted:true}}
     reply.err=true;reply.text=(e.message==="Failed to fetch"?"网络连接失败：检查网络、接口地址，或这个接口是否允许浏览器直接访问":e.message);return{ok:false};
-  }finally{busy=false;ctrl=null;c.updated=Date.now();save();setSendUI();render(true)}
+  }finally{busy=false;ctrl=null;c.updated=Date.now();save();setSendUI();render(true);if(G.streamMode==="final"&&reply.text&&!reply.err)alignReply(reply)}
 }
 /* 发出请求；若回复里出现跳出角色的套话/禁用词，自动带纠偏提醒重发一次 */
 async function run(c,reply,extra){
@@ -639,7 +693,7 @@ async function resendWith(id,extra){
 }
 
 /* ---------- 设置 ---------- */
-function loadSetUI(){$("#uBase").value=G.base;$("#uKey").value=SEC.key;$("#uModel").value=G.model;$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#vBase").value=G.vBase;$("#vKey").value=SEC.vkey;$("#vModel").value=G.vModel;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt()}
+function loadSetUI(){$("#uBase").value=G.base;$("#uKey").value=SEC.key;$("#uModel").value=G.model;$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;$("#vBase").value=G.vBase;$("#vKey").value=SEC.vkey;$("#vModel").value=G.vModel;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt()}
 function renderTpEd(){$("#tpEd").innerHTML=G.groups.map((g,gi)=>`<div style="margin-bottom:14px"><div class="tp"><input data-gn="${gi}" value="${esc(g.name)}" style="font-weight:600"><button class="btn" data-gd="${gi}">删组</button></div>${g.items.map((t,ii)=>`<div class="tp"><input data-gi="${gi}" data-ii="${ii}" value="${esc(t)}"><button class="btn" data-di="${gi}:${ii}">删</button></div>`).join("")}<button class="btn" data-ga="${gi}" style="width:100%">＋ 添加提示词</button></div>`).join("")}
 $("#tpEd").oninput=e=>{const d=e.target.dataset;if(d.gn!==undefined)G.groups[+d.gn].name=e.target.value;else if(d.gi!==undefined)G.groups[+d.gi].items[+d.ii]=e.target.value};
 $("#tpEd").onclick=e=>{const d=e.target.dataset;
@@ -657,7 +711,7 @@ $("#sCancel2").onclick=cancelSet;
 $("#sClose").onclick=async()=>{
   G.base=$("#uBase").value.trim()||DEF.base;G.model=$("#uModel").value.trim()||DEF.model;G.persona=$("#uPersona").value;G.remind=$("#uRemind").value;
   G.ctx=Math.min(200,Math.max(1,parseInt($("#uCtx").value)||DEF.ctx));G.head=Math.min(50,Math.max(0,parseInt($("#uHead").value)||0));
-  const t=parseFloat($("#uTemp").value);G.temp=isNaN(t)?DEF.temp:Math.min(2,Math.max(0,t));const tp=parseFloat($("#uTopp").value);G.topp=isNaN(tp)?DEF.topp:Math.min(1,Math.max(0.1,tp));G.autoFix=$("#uFix").checked;G.copyBox=$("#uCopy").checked;
+  const t=parseFloat($("#uTemp").value);G.temp=isNaN(t)?DEF.temp:Math.min(2,Math.max(0,t));const tp=parseFloat($("#uTopp").value);G.topp=isNaN(tp)?DEF.topp:Math.min(1,Math.max(0.1,tp));G.autoFix=$("#uFix").checked;G.copyBox=$("#uCopy").checked;G.streamMode=$("#uStream").value;G.follow=$("#uFollow").checked;
   G.vBase=$("#vBase").value.trim();G.vModel=$("#vModel").value.trim();
   const seen=new Set();G.groups=G.groups.map(g=>({name:(g.name||"").trim()||"未命名",items:g.items.map(x=>x.trim()).filter(Boolean)})).filter(g=>{if(seen.has(g.name))return false;seen.add(g.name);return true});if(!G.groups.length)G.groups=JSON.parse(JSON.stringify(DEF.groups));
   G.winTpls=G.winTpls.map(x=>Object.assign(x,{name:(x.name||"").trim()||"未命名模板"}));
