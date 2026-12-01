@@ -149,6 +149,18 @@ span.ic{background:var(--code);padding:1px 6px;border-radius:6px;border:1px dash
 .fchip small{color:var(--sub);flex:none}
 .prev .fp{height:58px;width:150px;padding:7px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:12px;line-height:1.35;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .prev .fp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prev .fp small{color:var(--sub)}
+.f{margin-bottom:18px}
+.chk{gap:10px;margin:12px 0;line-height:1.45}
+.sub2{margin:26px 0 10px}.g{margin:28px 0 10px}
+.chips{gap:10px}.pbar{margin:8px 0 12px}.r2{gap:12px}
+input[type=checkbox]{-webkit-appearance:none;appearance:none}
+.chk input[type=checkbox],.f .chk input[type=checkbox]{width:22px;height:22px;flex:none;margin:0;padding:0;border:1.5px solid var(--sub);border-radius:7px;background:var(--card);position:relative}
+.chk input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+.chk input[type=checkbox]:checked::after{content:"";position:absolute;left:6px;top:1.5px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+select,.f select,.r2 select{-webkit-appearance:none;appearance:none;background-color:var(--card);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px;border:1px solid var(--line);border-radius:12px;height:44px;padding:0 36px 0 12px;color:inherit}
+select:focus,select:active{background-color:var(--card);outline:none}
+.f label.chk,label.chk{display:flex;font-size:15px;color:var(--text);margin:12px 0}
+button:focus,input:focus,textarea:focus,select:focus{outline:none}
 </style>
 </head>
 <body>
@@ -192,21 +204,27 @@ span.ic{background:var(--code);padding:1px 6px;border-radius:6px;border:1px dash
 <div class="sheet tall" id="sGen">
   <div class="sh"><button id="gCancel" class="btn">取消</button><span>新建窗口</span><span style="width:64px"></span></div>
   <div class="sb">
-    <div class="f"><label>用哪个窗口当「提词师」</label><select id="gSrc"></select><div class="h">选你已经调好的提词师窗口，就按它的人设来写；选「内置」则用默认的。</div></div>
-    <div class="f"><label id="gReqL">你想要什么样的窗口？</label><textarea id="gReq" placeholder="例如：帮我把中文润色成地道越南语的助手，语气简洁，不要多余解释。"></textarea></div>
-    <button class="btn pri" id="gGo" style="width:100%">生成方案</button>
-    <div class="h" id="gSt" style="font-size:12px;color:var(--sub);line-height:1.5;margin-top:8px;min-height:18px"></div>
+    <div class="f"><label id="gReqL">你的一句话</label><textarea id="gReq" placeholder="一句话就行。例如：一个做了二十年的老出租车司机，嘴碎但心软。"></textarea><div class="h" id="gReqH">AI 会据此凭空设计一个新身份，并把下面的设置表全部填满，你确认后才会建窗口。</div></div>
+    <div class="f"><label>参考哪个窗口的风格（可不选）</label><select id="gSrc"></select><div class="h">选你的提词师窗口，会把它的设定当作额外要求一起参考；输出格式和质量要求仍以内置的为准。</div></div>
+    <button class="btn pri" id="gGo" style="width:100%">生成身份并填满设置</button>
+    <div class="h" id="gSt" style="font-size:12px;color:var(--sub);line-height:1.5;margin-top:10px;min-height:18px"></div>
     <div id="gOut" style="display:none">
-      <div class="sub2">生成结果（都可以直接改）</div>
-      <div class="f"><label>窗口名</label><input id="gName" maxlength="40"></div>
-      <div class="f"><label>窗口人设</label><textarea id="gPersona" style="min-height:170px"></textarea></div>
-      <div class="f"><label>强化提醒（每次提问自动附在末尾）</label><textarea id="gRemind" style="min-height:70px"></textarea></div>
+      <div class="sub2">生成结果（每一项都可以直接改）</div>
+      <div class="f"><label>窗口名称</label><input id="gName" maxlength="40"></div>
+      <div class="f"><label>窗口人设</label><textarea id="gPersona" style="min-height:200px"></textarea>
+        <label class="chk"><input type="checkbox" id="gUseG"> 同时带上全局人设（叠加；冲突时以本窗口为准）</label></div>
       <div class="r2"><div class="f"><label>字数上限（0=不限）</label><input id="gMax" type="number" min="0" inputmode="numeric"></div>
-        <div class="f"><label>带入最近几条</label><input id="gCtx" type="number" min="1" inputmode="numeric"></div></div>
+        <div class="f"><label>自动纠偏</label><select id="gFix"><option value="inherit">跟随全局</option><option value="on">本窗口：开</option><option value="off">本窗口：关</option></select></div></div>
       <div class="f"><label>禁用词（逗号或顿号分隔）</label><input id="gBan"></div>
       <label class="chk"><input type="checkbox" id="gFirst"> 允许用第一人称解释自己</label>
       <label class="chk"><input type="checkbox" id="gOut2"> 允许出戏（跳出角色评论、说明）</label>
-      <button class="btn pri" id="gOk" style="width:100%;margin-top:12px">确认生成新的聊天窗口</button>
+      <div class="f" style="margin-top:16px"><label>强化提醒（每次提问自动附在末尾）</label><textarea id="gRemind" style="min-height:80px"></textarea>
+        <label class="chk"><input type="checkbox" id="gUseGR"> 同时带上全局强化提醒</label></div>
+      <div class="r2"><div class="f"><label>带入最近几条</label><input id="gCtx" type="number" min="1" inputmode="numeric"></div>
+        <div class="f"><label>永远保留开头几条</label><input id="gHead" type="number" min="0" inputmode="numeric"></div></div>
+      <div class="r2"><div class="f"><label>随机度 temperature</label><input id="gTemp" type="number" min="0" max="2" step="0.1" inputmode="decimal"></div>
+        <div class="f"><label>top_p</label><input id="gTopp" type="number" min="0.1" max="1" step="0.05" inputmode="decimal"></div></div>
+      <button class="btn pri" id="gOk" style="width:100%;margin-top:14px">确认生成新的聊天窗口</button>
     </div>
   </div>
 </div>
@@ -683,54 +701,85 @@ $("#nList").onclick=async e=>{const card=e.target.closest(".nc");if(!card)return
   else{const p=e.target.closest(".np");if(p)p.classList.toggle("open")}};
 async function sendNote(n){if(busy)return toast("AI 正在回复，先停止或等它回完");if(!SEC.key)return toast("请先在 ⚙︎ 设置里填写 API Key");$("#notes").classList.remove("show");selMode=false;picked.clear();syncSel();await sendText(n.text,[])}
 
-/* ---------- AI 新建窗口：说需求 → 生成方案 → 确认后才建窗口 ---------- */
+/* ---------- AI 新建窗口：一句话 → 新身份 + 填满全部设置 → 确认后才建窗口 ---------- */
 let gHist=[],gCtrl=null,gBusy=false;
-const GDEF="你是「聊天窗口设计师」。根据用户的需求，为一个 AI 聊天窗口写出完整、可直接使用的设置。人设要具体：身份、背景、说话风格、该做和不该做的事。";
-const GFMT="【输出格式（必须严格遵守）】你现在的任务是：根据用户需求，写出一个新聊天窗口的完整设置。只输出下面这几段，每段以单独一行的【标题】开头，不要输出任何其他解释，不要用代码块：\n【窗口名】不超过10个字\n【窗口人设】写成直接给 AI 的系统提示词原文：身份、背景、说话风格、该做和不该做的事\n【对话规则】字数上限：数字（0表示不限）｜禁用词：词1、词2（没有就写 无）\n【强化提醒】每次提问自动附在末尾的一两句话（没有就写 无）\n【带入最近几条】数字（一般 20）";
-function fillGenSrc(){const sel=$("#gSrc");let cur=G.genSrc;if(cur===undefined||cur===null){const t=S.chats.find(c=>/提词师/.test(c.title));cur=t?t.id:""}
-  sel.innerHTML='<option value="">内置（默认）</option>'+sorted().map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join("");sel.value=S.chats.some(c=>c.id===cur)?cur:""}
+const GSPEC=[
+"你是「角色身份设计师」。用户只会给你一句话（一个想法、一个角色、一个场景或一种用途）。你要据此凭空设计出一个全新的、完整的、有血有肉的身份，并把聊天窗口设置表里的所有栏目一次填满。",
+"【设计要求】",
+"1. 先把这个身份想透：称呼、年龄、职业、经历与背景、性格与价值观、说话方式（语气、节奏、口头禅、用词习惯）、和用户的关系、他在对话里想要什么、绝不会做什么。用户一句话没说到的，你自己补全，细节要具体、自洽、有个性；不要写“专业、热情、乐于助人”这类空泛形容。",
+"2. 【窗口人设】用第二人称写成直接交给 AI 的系统提示词，以“你是……”或“你叫……”开头，分成几个自然段（不用 markdown 标题，不用列表符号），600～1000 字，必须包含：身份与背景；性格与价值观；说话风格，并给出 3 句以上这个身份会说的典型台词；与用户的关系；行事准则和底线；遇到超出设定的问题时，也用这个身份的方式回应，不跳出角色。",
+"3. 其余栏目要贴合这个身份来取值，不要全填默认：话多的身份字数上限放宽，惜字如金的收紧；禁用词写这个身份绝不会说的套话（比如“作为AI”“我无法”“抱歉”），再加上不符合人物的词；强化提醒写 1～2 句，点中这个身份最容易跑偏的地方；随机度按性格定（严谨偏低，跳脱偏高）。",
+"4. 只输出下面规定的栏目，不要任何前言、解释、结尾，不要代码块，栏目一个都不能少。"
+].join("\n");
+const GFMT=[
+"【输出格式（照抄这些标题，每个标题单独一行）】",
+"【窗口名】","不超过8个字",
+"【窗口人设】","（人设正文）",
+"【对话规则】","字数上限：数字（0表示不限）","禁用词：词1、词2（没有就写 无）","第一人称：允许 或 不允许","出戏：允许 或 不允许","自动纠偏：开 或 关",
+"【强化提醒】","（1～2句）",
+"【带入最近几条】","数字（一般 10～30）",
+"【永远保留开头几条】","数字（一般 0～4）",
+"【随机度】","temperature：0到2之间的小数｜top_p：0.1到1之间的小数",
+"【全局叠加】","带上全局人设：是 或 否｜带上全局强化提醒：是 或 否"
+].join("\n");
+function fillGenSrc(){const sel=$("#gSrc");const cur=G.genSrc||"";
+  sel.innerHTML='<option value="">不参考（推荐）</option>'+sorted().map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join("");sel.value=S.chats.some(c=>c.id===cur)?cur:""}
 $("#gSrc").onchange=()=>{G.genSrc=$("#gSrc").value;saveG()};
-function setGenUI(){$("#gGo").textContent=gBusy?"停止":(gHist.length?"按新要求重写":"生成方案");$("#gGo").classList.toggle("dan",gBusy);$("#gReqL").textContent=gHist.length?"想怎么调整？写在这里":"你想要什么样的窗口？"}
+function setGenUI(){$("#gGo").textContent=gBusy?"停止":(gHist.length?"按新要求重写":"生成身份并填满设置");$("#gGo").classList.toggle("dan",gBusy);$("#gReqL").textContent=gHist.length?"想怎么调整？写在这里":"你的一句话"}
 $("#bGen").onclick=()=>{if(busy)return toast("AI 正在回复，先停止或等它回完");gHist=[];$("#gOut").style.display="none";$("#gReq").value="";$("#gSt").textContent="";setGenUI();fillGenSrc();show("#sGen")};
 $("#gCancel").onclick=()=>{gCtrl&&gCtrl.abort();closeAll()};
+function yn(v,def){if(!v)return def;if(/^\s*(不|否|关|no|off|false)/i.test(v))return false;if(/^\s*(允许|是|开|可以|要|带上|on|yes|true)/i.test(v))return true;return def}
 function parseWin(t){
   t=String(t).replace(/```[^\n]*\n?/g,"");const secs=[];let cur=null;
   t.split("\n").forEach(l=>{const m=l.match(/^\s*【([^】]{1,12})】\s*(.*)$/);if(m){cur={k:m[1],v:m[2]?[m[2]]:[]};secs.push(cur)}else if(cur)cur.v.push(l)});
   const get=re=>{const x=secs.find(y=>re.test(y.k));return x?x.v.join("\n").trim():""};
   const none=v=>/^(无|没有|空|无需|暂无)$/.test((v||"").trim())?"":(v||"").trim();
-  const r={ok:false,name:none(get(/窗口名|名称|名字/)).split("\n")[0],persona:none(get(/人设|角色|系统提示/)),remind:none(get(/提醒/)),max:0,ctx:"",ban:"",first:false,out:false};
+  const num=(v,lo,hi,fl)=>{const n=parseFloat(v);return isNaN(n)?"":Math.min(hi,Math.max(lo,fl?n:Math.round(n)))};
+  const r={ok:false,name:none(get(/窗口名|名称|名字/)).split("\n")[0],persona:none(get(/人设|角色|系统提示/)),remind:none(get(/提醒/)),max:0,ctx:"",head:"",ban:"",first:false,out:false,fix:"inherit",temp:"",topp:"",useG:true,useGR:true};
   const rl=get(/规则/);
-  if(rl){const mx=rl.match(/字数[^\d\n]{0,8}(\d+)/);if(mx)r.max=+mx[1];const bn=rl.match(/禁用词[:：]\s*([^\n｜|]*)/);if(bn)r.ban=none(bn[1].trim());
-    if(/允许第一人称[:：]?\s*(是|开|允许|可以)/.test(rl))r.first=true;if(/允许出戏[:：]?\s*(是|开|允许|可以)/.test(rl))r.out=true}
-  const cx=get(/最近|历史/).match(/\d+/);if(cx)r.ctx=Math.min(200,Math.max(1,+cx[0]));
+  if(rl){const mx=rl.match(/字数[^\d\n]{0,8}(\d+)/);if(mx)r.max=+mx[1];
+    const bn=rl.match(/禁用词[:：]\s*([^\n]*)/);if(bn)r.ban=none(bn[1].split(/[｜|]/)[0].trim());
+    const f1=rl.match(/第一人称[:：]?\s*([^\n｜|]*)/);r.first=yn(f1&&f1[1],false);
+    const f2=rl.match(/出戏[:：]?\s*([^\n｜|]*)/);r.out=yn(f2&&f2[1],false);
+    const f3=rl.match(/纠偏[:：]?\s*([^\n｜|]*)/);if(f3){const v=yn(f3[1],null);r.fix=v===null?"inherit":(v?"on":"off")}}
+  const cx=get(/最近|历史/).match(/\d+/);if(cx)r.ctx=num(cx[0],1,200);
+  const hd=get(/开头/).match(/\d+/);if(hd)r.head=num(hd[0],0,50);
+  const rd=get(/随机|温度/);
+  if(rd){const a=rd.match(/temperature[:：=\s]*([\d.]+)/i)||rd.match(/温度[:：=\s]*([\d.]+)/),b=rd.match(/top_?p[:：=\s]*([\d.]+)/i);
+    if(a)r.temp=num(a[1],0,2,true);if(b)r.topp=num(b[1],0.1,1,true);
+    if(!a&&!b){const ns=rd.match(/\d(?:\.\d+)?/g)||[];if(ns[0])r.temp=num(ns[0],0,2,true);if(ns[1])r.topp=num(ns[1],0.1,1,true)}}
+  const gl=get(/全局/);
+  if(gl){const a=gl.match(/全局人设[:：]?\s*([^\n｜|]*)/),b=gl.match(/全局(?:强化)?提醒[:：]?\s*([^\n｜|]*)/);r.useG=yn(a&&a[1],true);r.useGR=yn(b&&b[1],true)}
   r.ok=!!r.persona;if(!r.ok){r.persona=t.trim();if(!r.name)r.name="新窗口"}
   return r}
-function showGen(r){$("#gName").value=r.name||"新窗口";$("#gPersona").value=r.persona;$("#gRemind").value=r.remind;$("#gMax").value=r.max||0;$("#gCtx").value=r.ctx;$("#gBan").value=r.ban;$("#gFirst").checked=!!r.first;$("#gOut2").checked=!!r.out;$("#gOut").style.display="block";setTimeout(()=>$("#gOut").scrollIntoView({block:"start",behavior:"smooth"}),50)}
+function showGen(r){$("#gName").value=r.name||"新窗口";$("#gPersona").value=r.persona;$("#gUseG").checked=!!r.useG;$("#gMax").value=r.max||0;$("#gFix").value=r.fix||"inherit";$("#gBan").value=r.ban;$("#gFirst").checked=!!r.first;$("#gOut2").checked=!!r.out;$("#gRemind").value=r.remind;$("#gUseGR").checked=!!r.useGR;$("#gCtx").value=r.ctx;$("#gHead").value=r.head;$("#gTemp").value=r.temp;$("#gTopp").value=r.topp;$("#gOut").style.display="block";setTimeout(()=>$("#gOut").scrollIntoView({block:"start",behavior:"smooth"}),50)}
 $("#gGo").onclick=async()=>{
   if(gBusy){gCtrl&&gCtrl.abort();return}
-  const req=$("#gReq").value.trim();if(!req)return toast("先写一下你的需求");
+  const req=$("#gReq").value.trim();if(!req)return toast("先写一句话");
   const k=cfg(false);if(!k.key)return toast("请先在 ⚙︎ 设置里填写 API Key");
   const url=k.base.replace(/\/+$/,"")+"/chat/completions";if(!/^https:\/\//i.test(url))return toast("接口地址必须以 https:// 开头");
-  const src=S.chats.find(c=>c.id===$("#gSrc").value);const sys=(src?persona(src):"")||GDEF;const rm=src?remind(src):"";
-  gHist.push({role:"user",content:req});
-  const last=gHist.length-1;
-  const msgs=[{role:"system",content:sys+"\n\n"+GFMT},...gHist.map((m,i)=>i===last?{role:"user",content:m.content+(rm?"\n\n"+rm:"")+"\n\n【请严格按系统里的输出格式，只输出分段设置】"}:m)];
-  gBusy=true;gCtrl=new AbortController();setGenUI();$("#gSt").textContent="生成中…";
+  const src=S.chats.find(c=>c.id===$("#gSrc").value);const sp=src?persona(src):"",rm=src?remind(src):"";
+  const sys=GSPEC+(sp||rm?"\n\n【用户自己的提词师设定：当作风格与偏好的额外要求一起参考；若与上面的设计要求或输出格式冲突，以上面为准】\n"+sp+(rm?"\n（该窗口的强化提醒："+rm+"）":""):"")+"\n\n"+GFMT;
+  gHist.push({role:"user",content:req});const last=gHist.length-1;
+  const msgs=[{role:"system",content:sys},...gHist.map((m,i)=>i===last?{role:"user",content:(last===0?"【用户的一句话】\n"+m.content+"\n\n请据此设计一个全新的身份，并把所有栏目全部填满。":"【修改要求：请在上一版的基础上改，并重新输出全部栏目】\n"+m.content)}:m)];
+  gBusy=true;gCtrl=new AbortController();setGenUI();$("#gSt").textContent="生成中，人设比较长，可能要十几秒…";
   try{
-    const body={model:k.model,messages:msgs,stream:false};if(!/reasoner|r1|o1|o3/i.test(k.model))body.temperature=0.7;
+    const body={model:k.model,messages:msgs,stream:false};if(!/reasoner|r1|o1|o3/i.test(k.model)){body.temperature=0.85;body.max_tokens=4000}
     const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},body:JSON.stringify(body),signal:gCtrl.signal,referrerPolicy:"no-referrer",credentials:"omit"});
     if(!r.ok){let t="";try{t=(await r.text()).slice(0,200)}catch{}throw new Error(`请求失败 ${r.status}：${t||r.statusText}`)}
     const j=await r.json();const txt=((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"").trim();
     if(!txt)throw new Error("AI 没有返回内容，请检查模型名和余额");
     gHist.push({role:"assistant",content:txt});const pr=parseWin(txt);showGen(pr);$("#gReq").value="";
-    $("#gSt").textContent=pr.ok?"已生成，请检查后点最下面的「确认生成新的聊天窗口」。不满意就在上面写想怎么改，再点「按新要求重写」。":"没识别出分段，已把整段放进人设，请手动整理后再确认。"
+    $("#gSt").textContent=pr.ok?"已生成并填满，请往下检查，没问题就点最下面的「确认生成新的聊天窗口」。不满意就在上面写想怎么改，再点「按新要求重写」。":"没识别出分段，已把整段放进人设，请手动整理后再确认。"
   }catch(e){gHist.pop();$("#gSt").textContent=e.name==="AbortError"?"已停止":(e.message==="Failed to fetch"?"网络连接失败：检查网络或接口地址":e.message)}
   finally{gBusy=false;gCtrl=null;setGenUI()}};
 $("#gOk").onclick=()=>{
   if(busy)return toast("AI 正在回复，先停止或等它回完");
   const pv=$("#gPersona").value.trim(),rv=$("#gRemind").value.trim();if(!pv&&!rv)return toast("人设是空的，先生成或手动填写");
   const c=newChat();c.title=($("#gName").value.trim()||"新窗口").slice(0,40);c.persona=pv;c.remind=rv;
-  c.rules={max:Math.max(0,parseInt($("#gMax").value)||0),ban:$("#gBan").value.trim(),first:$("#gFirst").checked,out:$("#gOut2").checked};c.ctx=numOr($("#gCtx").value,1,200);
+  c.useG=$("#gUseG").checked;c.useGR=$("#gUseGR").checked;c.autoFix=$("#gFix").value;
+  c.rules={max:Math.max(0,parseInt($("#gMax").value)||0),ban:$("#gBan").value.trim(),first:$("#gFirst").checked,out:$("#gOut2").checked};
+  c.ctx=numOr($("#gCtx").value,1,200);c.head=numOr($("#gHead").value,0,50);c.temp=numOr($("#gTemp").value,0,2,true);c.topp=numOr($("#gTopp").value,0.1,1,true);
   selMode=false;picked.clear();syncSel();save();closeAll();render();toast("已生成新窗口「"+c.title+"」")};
 
 /* ---------- 启动 / 应用锁 ---------- */
