@@ -205,6 +205,18 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .srcs{margin-top:6px;font-size:12.5px;color:var(--sub);display:flex;flex-direction:column;gap:3px;max-width:100%}
 .srcs a{color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .empty img{width:76px;height:76px;border-radius:18px;margin:0 auto 10px;display:block}
+.foot{position:relative}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+.inp .ib{width:40px;height:40px;color:var(--sub)}
+.inp .ib .ic{width:28px;height:28px}
+.rail{position:absolute;right:8px;bottom:calc(100% + 8px);display:flex;flex-direction:column;gap:2px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 2px 10px rgba(0,0,0,.12);z-index:5}
+.rb{position:relative;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.rb:active{background:var(--line)}
+.rb.on{background:var(--accent);color:#fff}
+.rb .bd{top:0;right:-2px}
+.nwm{display:none;flex-direction:column;gap:8px;padding:0 12px 10px}.nwm.show{display:flex}
+.nwm .btn{text-align:left;justify-content:flex-start;width:100%}
+#msgs{padding-bottom:6px}
 </style>
 </head>
 <body>
@@ -212,9 +224,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
   <div class="top">
     <button class="hb" id="bMenu" aria-label="窗口列表"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
     <button class="ttl" id="ttl"></button>
-    <button class="hb" id="bGen" aria-label="新建窗口（AI 帮你写人设）"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="hb" id="bNew" aria-label="记事本"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg></button>
-    <button class="hb gear" id="bSet" aria-label="设置"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+    <button class="hb" id="bSet" aria-label="设置"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
   <div id="msgs"></div>
   <div class="selbar" id="selbar">
@@ -228,12 +238,15 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
   <div class="foot" id="foot">
     <div class="prev" id="prev"></div>
     <div class="inp">
-      <button class="ib" id="bImg" aria-label="上传图片或文件">📎</button>
-      <button class="ib" id="bTpl" aria-label="常用提示词">⚡</button>
-      <button class="ib" id="bWeb" aria-label="联网搜索">🌐</button>
-      <button class="ib" id="bMem" aria-label="本窗口记忆">🧠<span class="bd" id="mBd"></span></button>
+      <button class="ib" id="bImg" aria-label="添加图片或文件"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button>
       <textarea id="ta" rows="1" placeholder="问点什么…"></textarea>
       <button class="send" id="bSend">发送</button>
+    </div>
+    <div class="rail" id="rail">
+      <button class="rb" id="bNew" aria-label="记事本"><svg viewBox="0 0 24 24" class="ic"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg></button>
+      <button class="rb" id="bMem" aria-label="本窗口记忆"><svg viewBox="0 0 24 24" class="ic"><path d="M12 5.2C11.2 3.9 9.6 3.3 8.2 3.9 6.6 4.5 5.8 6.1 6.2 7.6 4.7 8.2 4 9.9 4.6 11.4 3.7 12.5 3.8 14.2 4.9 15.1 4.8 16.7 6 18 7.6 18.1 8.2 19.5 9.8 20.1 11.2 19.5L12 19V5.2Z"/><path d="M12 5.2c.8-1.3 2.4-1.9 3.8-1.3 1.6.6 2.4 2.2 2 3.7 1.5.6 2.2 2.3 1.6 3.8 .9 1.1.8 2.8-.3 3.7.1 1.6-1.1 2.9-2.7 3-.6 1.4-2.2 2-3.6 1.4L12 19"/><path d="M9 10.5c1 .2 1.8-.3 2-1.2M15 10.5c-1 .2-1.8-.3-2-1.2M9.2 14.2c1-.4 1.8 0 2.3.8M14.8 14.2c-1-.4-1.8 0-2.3.8"/></svg><span class="bd" id="mBd"></span></button>
+      <button class="rb" id="bWeb" aria-label="联网搜索"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3Z"/></svg></button>
+      <button class="rb" id="bTpl" aria-label="常用提示词"><svg viewBox="0 0 24 24" class="ic"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg></button>
     </div>
     <input type="file" id="fileAny" multiple hidden>
   </div>
@@ -241,7 +254,8 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 
 <div class="mask" id="mask"></div>
 <div id="drawer">
-  <div class="dh"><input id="q" type="search" placeholder="搜索全部聊天记录" autocomplete="off"><button class="btn pri" id="dNew">新建</button></div>
+  <div class="dh"><input id="q" type="search" placeholder="搜索全部聊天记录" autocomplete="off"><button class="btn pri" id="dNew">＋ 新建</button></div>
+  <div class="nwm" id="nwm"><button class="btn" id="nwAI">✨ AI 帮我写人设（一句话生成）</button><button class="btn" id="nwBlank">📄 空白窗口 / 套用模板</button></div>
   <div id="dl"></div>
 </div>
 
@@ -482,7 +496,7 @@ async function fillImgs(root){for(const im of root.querySelectorAll("img[data-im
 function render(keepScroll){
   renderTop();const c=chat(),box=$("#msgs");const top=box.scrollTop,atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   box.classList.toggle("sel",selMode);
-  if(!c||!c.msgs.length){box.innerHTML=`<div class="empty"><img src="icon-192.png" alt=""><b>深思</b>${hasKey()?"直接输入就行。":"先点右上角设置按钮，填好 API Key。"}<br>📎 发图或文件　⚡ 常用提示词　🧠 记忆　☰ 窗口与搜索</div>`;return}
+  if(!c||!c.msgs.length){box.innerHTML=`<div class="empty"><img src="icon-192.png" alt=""><b>深思</b>${hasKey()?"直接输入就行。":"先点右上角「⋯」，填好 API Key。"}<br>左下 ＋ 发图或文件　右侧栏：记事本 / 记忆 / 联网 / 常用提示词　☰ 窗口与搜索</div>`;return}
   box.innerHTML=c.msgs.map(msgHTML).join("");fillImgs(box);
   if(keepScroll)box.scrollTop=top;else if(atBottom||!keepScroll)box.scrollTop=box.scrollHeight;
   $("#sN").textContent=`已选 ${picked.size}`;
@@ -539,7 +553,9 @@ $("#dl").onclick=e=>{
 };
 function doNew(t){selMode=false;newChat(t);render();syncSel();closeAll();toast("已新建窗口");$("#ta").focus()}
 function askNew(){if(busy)return toast("AI 正在回复，先停止或等它回完");const cur=chat();if(!G.winTpls.length){if(cur&&!cur.msgs.length&&!cur.persona&&!cur.remind){closeAll();toast("当前已经是空白新窗口，直接输入就行");$("#ta").focus();return}doNew(null);return}closeAll();menuMsg=null;$("#menuBody").innerHTML=`<button data-nt="-1">空白窗口</button>`+G.winTpls.map((t,i)=>`<button data-nt="${i}">套用模板：${esc(t.name)}</button>`).join("")+`<button data-a="x" style="color:var(--sub)">取消</button>`;show("#sMenu")}
-$("#dNew").onclick=askNew;
+$("#dNew").onclick=()=>$("#nwm").classList.toggle("show");
+$("#nwBlank").onclick=()=>{$("#nwm").classList.remove("show");askNew()};
+$("#nwAI").onclick=()=>{$("#nwm").classList.remove("show");if(busy)return toast("AI 正在回复，先停止或等它回完");closeAll();openGen()};
 const numOr=(v,lo,hi,fl)=>{const n=fl?parseFloat(v):parseInt(v);return isNaN(n)?"":Math.min(hi,Math.max(lo,n))};
 function fillGroupSel(sel,pref){sel.innerHTML=G.groups.map((g,i)=>`<option value="${i}">${esc(g.name)}</option>`).join("");const i=G.groups.findIndex(g=>g.name===pref);sel.value=String(i>=0?i:0)}
 function fillChips(sel,ch){const g=G.groups[+sel.value]||G.groups[0];ch.innerHTML=g&&g.items.length?g.items.map((t,i)=>`<button class="chip" data-q="${i}">${esc(t)}</button>`).join(""):'<span class="h">这个分组还是空的</span>'}
@@ -891,7 +907,7 @@ function fillGenSrc(){const sel=$("#gSrc");const cur=G.genSrc||"";
   sel.innerHTML='<option value="">不参考（推荐）</option>'+sorted().map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join("");sel.value=S.chats.some(c=>c.id===cur)?cur:""}
 $("#gSrc").onchange=()=>{G.genSrc=$("#gSrc").value;saveG()};
 function setGenUI(){$("#gGo").textContent=gBusy?"停止":(gHist.length?"按新要求重写":"生成身份并填满设置");$("#gGo").classList.toggle("dan",gBusy);$("#gReqL").textContent=gHist.length?"想怎么调整？写在这里":"你的一句话"}
-$("#bGen").onclick=()=>{if(busy)return toast("AI 正在回复，先停止或等它回完");gHist=[];$("#gOut").style.display="none";$("#gReq").value="";$("#gSt").textContent="";setGenUI();fillGenSrc();show("#sGen")};
+function openGen(){if(busy)return toast("AI 正在回复，先停止或等它回完");gHist=[];$("#gOut").style.display="none";$("#gReq").value="";$("#gSt").textContent="";setGenUI();fillGenSrc();show("#sGen")}
 $("#gCancel").onclick=()=>{gCtrl&&gCtrl.abort();closeAll()};
 function yn(v,def){if(!v)return def;if(/^\s*(不|否|关|no|off|false)/i.test(v))return false;if(/^\s*(允许|是|开|可以|要|带上|on|yes|true)/i.test(v))return true;return def}
 function parseWin(t){
