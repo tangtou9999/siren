@@ -156,6 +156,7 @@ span.ic{background:var(--code);padding:1px 6px;border-radius:6px;border:1px dash
   <div class="top">
     <button class="ib" id="bMenu" aria-label="窗口列表">☰</button>
     <button class="ttl" id="ttl"></button>
+    <button class="ib" id="bGen" aria-label="新建窗口（AI 帮你写人设）">＋</button>
     <button class="ib" id="bNew" aria-label="记事本">📝</button>
     <button class="ib" id="bSet" aria-label="设置">⚙︎</button>
   </div>
@@ -186,6 +187,28 @@ span.ic{background:var(--code);padding:1px 6px;border-radius:6px;border:1px dash
 <div id="drawer">
   <div class="dh"><input id="q" type="search" placeholder="搜索全部聊天记录" autocomplete="off"><button class="btn pri" id="dNew">新建</button></div>
   <div id="dl"></div>
+</div>
+
+<div class="sheet tall" id="sGen">
+  <div class="sh"><button id="gCancel" class="btn">取消</button><span>新建窗口</span><span style="width:64px"></span></div>
+  <div class="sb">
+    <div class="f"><label>用哪个窗口当「提词师」</label><select id="gSrc"></select><div class="h">选你已经调好的提词师窗口，就按它的人设来写；选「内置」则用默认的。</div></div>
+    <div class="f"><label id="gReqL">你想要什么样的窗口？</label><textarea id="gReq" placeholder="例如：帮我把中文润色成地道越南语的助手，语气简洁，不要多余解释。"></textarea></div>
+    <button class="btn pri" id="gGo" style="width:100%">生成方案</button>
+    <div class="h" id="gSt" style="font-size:12px;color:var(--sub);line-height:1.5;margin-top:8px;min-height:18px"></div>
+    <div id="gOut" style="display:none">
+      <div class="sub2">生成结果（都可以直接改）</div>
+      <div class="f"><label>窗口名</label><input id="gName" maxlength="40"></div>
+      <div class="f"><label>窗口人设</label><textarea id="gPersona" style="min-height:170px"></textarea></div>
+      <div class="f"><label>强化提醒（每次提问自动附在末尾）</label><textarea id="gRemind" style="min-height:70px"></textarea></div>
+      <div class="r2"><div class="f"><label>字数上限（0=不限）</label><input id="gMax" type="number" min="0" inputmode="numeric"></div>
+        <div class="f"><label>带入最近几条</label><input id="gCtx" type="number" min="1" inputmode="numeric"></div></div>
+      <div class="f"><label>禁用词（逗号或顿号分隔）</label><input id="gBan"></div>
+      <label class="chk"><input type="checkbox" id="gFirst"> 允许用第一人称解释自己</label>
+      <label class="chk"><input type="checkbox" id="gOut2"> 允许出戏（跳出角色评论、说明）</label>
+      <button class="btn pri" id="gOk" style="width:100%;margin-top:12px">确认生成新的聊天窗口</button>
+    </div>
+  </div>
 </div>
 
 <div id="notes">
@@ -398,7 +421,7 @@ async function delChat(id){const c=S.chats.find(x=>x.id===id);if(!c||busy&&id===
 function renameChat(id){const c=S.chats.find(x=>x.id===id);if(!c)return;const n=prompt("窗口名称",c.title);if(n&&n.trim()){c.title=n.trim().slice(0,40);save();renderDrawer();renderTop()}}
 
 /* ---------- 面板开关 ---------- */
-const sheets=["#sMenu","#sMem","#sEdit","#sChat","#sTpl","#sSet"];
+const sheets=["#sMenu","#sMem","#sGen","#sEdit","#sChat","#sTpl","#sSet"];
 function show(el){$("#mask").classList.add("show");$(el).classList.add("show")}
 function closeAll(){["#drawer",...sheets].forEach(s=>$(s).classList.remove("show"));$("#mask").classList.remove("show")}
 let snapG="";
@@ -659,6 +682,56 @@ $("#nList").onclick=async e=>{const card=e.target.closest(".nc");if(!card)return
   else if(a==="del"){if(confirm("删除这条记事？")){N=N.filter(x=>x.id!==n.id);saveNotes();renderNotes()}}
   else{const p=e.target.closest(".np");if(p)p.classList.toggle("open")}};
 async function sendNote(n){if(busy)return toast("AI 正在回复，先停止或等它回完");if(!SEC.key)return toast("请先在 ⚙︎ 设置里填写 API Key");$("#notes").classList.remove("show");selMode=false;picked.clear();syncSel();await sendText(n.text,[])}
+
+/* ---------- AI 新建窗口：说需求 → 生成方案 → 确认后才建窗口 ---------- */
+let gHist=[],gCtrl=null,gBusy=false;
+const GDEF="你是「聊天窗口设计师」。根据用户的需求，为一个 AI 聊天窗口写出完整、可直接使用的设置。人设要具体：身份、背景、说话风格、该做和不该做的事。";
+const GFMT="【输出格式（必须严格遵守）】你现在的任务是：根据用户需求，写出一个新聊天窗口的完整设置。只输出下面这几段，每段以单独一行的【标题】开头，不要输出任何其他解释，不要用代码块：\n【窗口名】不超过10个字\n【窗口人设】写成直接给 AI 的系统提示词原文：身份、背景、说话风格、该做和不该做的事\n【对话规则】字数上限：数字（0表示不限）｜禁用词：词1、词2（没有就写 无）\n【强化提醒】每次提问自动附在末尾的一两句话（没有就写 无）\n【带入最近几条】数字（一般 20）";
+function fillGenSrc(){const sel=$("#gSrc");let cur=G.genSrc;if(cur===undefined||cur===null){const t=S.chats.find(c=>/提词师/.test(c.title));cur=t?t.id:""}
+  sel.innerHTML='<option value="">内置（默认）</option>'+sorted().map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join("");sel.value=S.chats.some(c=>c.id===cur)?cur:""}
+$("#gSrc").onchange=()=>{G.genSrc=$("#gSrc").value;saveG()};
+function setGenUI(){$("#gGo").textContent=gBusy?"停止":(gHist.length?"按新要求重写":"生成方案");$("#gGo").classList.toggle("dan",gBusy);$("#gReqL").textContent=gHist.length?"想怎么调整？写在这里":"你想要什么样的窗口？"}
+$("#bGen").onclick=()=>{if(busy)return toast("AI 正在回复，先停止或等它回完");gHist=[];$("#gOut").style.display="none";$("#gReq").value="";$("#gSt").textContent="";setGenUI();fillGenSrc();show("#sGen")};
+$("#gCancel").onclick=()=>{gCtrl&&gCtrl.abort();closeAll()};
+function parseWin(t){
+  t=String(t).replace(/```[^\n]*\n?/g,"");const secs=[];let cur=null;
+  t.split("\n").forEach(l=>{const m=l.match(/^\s*【([^】]{1,12})】\s*(.*)$/);if(m){cur={k:m[1],v:m[2]?[m[2]]:[]};secs.push(cur)}else if(cur)cur.v.push(l)});
+  const get=re=>{const x=secs.find(y=>re.test(y.k));return x?x.v.join("\n").trim():""};
+  const none=v=>/^(无|没有|空|无需|暂无)$/.test((v||"").trim())?"":(v||"").trim();
+  const r={ok:false,name:none(get(/窗口名|名称|名字/)).split("\n")[0],persona:none(get(/人设|角色|系统提示/)),remind:none(get(/提醒/)),max:0,ctx:"",ban:"",first:false,out:false};
+  const rl=get(/规则/);
+  if(rl){const mx=rl.match(/字数[^\d\n]{0,8}(\d+)/);if(mx)r.max=+mx[1];const bn=rl.match(/禁用词[:：]\s*([^\n｜|]*)/);if(bn)r.ban=none(bn[1].trim());
+    if(/允许第一人称[:：]?\s*(是|开|允许|可以)/.test(rl))r.first=true;if(/允许出戏[:：]?\s*(是|开|允许|可以)/.test(rl))r.out=true}
+  const cx=get(/最近|历史/).match(/\d+/);if(cx)r.ctx=Math.min(200,Math.max(1,+cx[0]));
+  r.ok=!!r.persona;if(!r.ok){r.persona=t.trim();if(!r.name)r.name="新窗口"}
+  return r}
+function showGen(r){$("#gName").value=r.name||"新窗口";$("#gPersona").value=r.persona;$("#gRemind").value=r.remind;$("#gMax").value=r.max||0;$("#gCtx").value=r.ctx;$("#gBan").value=r.ban;$("#gFirst").checked=!!r.first;$("#gOut2").checked=!!r.out;$("#gOut").style.display="block";setTimeout(()=>$("#gOut").scrollIntoView({block:"start",behavior:"smooth"}),50)}
+$("#gGo").onclick=async()=>{
+  if(gBusy){gCtrl&&gCtrl.abort();return}
+  const req=$("#gReq").value.trim();if(!req)return toast("先写一下你的需求");
+  const k=cfg(false);if(!k.key)return toast("请先在 ⚙︎ 设置里填写 API Key");
+  const url=k.base.replace(/\/+$/,"")+"/chat/completions";if(!/^https:\/\//i.test(url))return toast("接口地址必须以 https:// 开头");
+  const src=S.chats.find(c=>c.id===$("#gSrc").value);const sys=(src?persona(src):"")||GDEF;const rm=src?remind(src):"";
+  gHist.push({role:"user",content:req});
+  const last=gHist.length-1;
+  const msgs=[{role:"system",content:sys+"\n\n"+GFMT},...gHist.map((m,i)=>i===last?{role:"user",content:m.content+(rm?"\n\n"+rm:"")+"\n\n【请严格按系统里的输出格式，只输出分段设置】"}:m)];
+  gBusy=true;gCtrl=new AbortController();setGenUI();$("#gSt").textContent="生成中…";
+  try{
+    const body={model:k.model,messages:msgs,stream:false};if(!/reasoner|r1|o1|o3/i.test(k.model))body.temperature=0.7;
+    const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},body:JSON.stringify(body),signal:gCtrl.signal,referrerPolicy:"no-referrer",credentials:"omit"});
+    if(!r.ok){let t="";try{t=(await r.text()).slice(0,200)}catch{}throw new Error(`请求失败 ${r.status}：${t||r.statusText}`)}
+    const j=await r.json();const txt=((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"").trim();
+    if(!txt)throw new Error("AI 没有返回内容，请检查模型名和余额");
+    gHist.push({role:"assistant",content:txt});const pr=parseWin(txt);showGen(pr);$("#gReq").value="";
+    $("#gSt").textContent=pr.ok?"已生成，请检查后点最下面的「确认生成新的聊天窗口」。不满意就在上面写想怎么改，再点「按新要求重写」。":"没识别出分段，已把整段放进人设，请手动整理后再确认。"
+  }catch(e){gHist.pop();$("#gSt").textContent=e.name==="AbortError"?"已停止":(e.message==="Failed to fetch"?"网络连接失败：检查网络或接口地址":e.message)}
+  finally{gBusy=false;gCtrl=null;setGenUI()}};
+$("#gOk").onclick=()=>{
+  if(busy)return toast("AI 正在回复，先停止或等它回完");
+  const pv=$("#gPersona").value.trim(),rv=$("#gRemind").value.trim();if(!pv&&!rv)return toast("人设是空的，先生成或手动填写");
+  const c=newChat();c.title=($("#gName").value.trim()||"新窗口").slice(0,40);c.persona=pv;c.remind=rv;
+  c.rules={max:Math.max(0,parseInt($("#gMax").value)||0),ban:$("#gBan").value.trim(),first:$("#gFirst").checked,out:$("#gOut2").checked};c.ctx=numOr($("#gCtx").value,1,200);
+  selMode=false;picked.clear();syncSel();save();closeAll();render();toast("已生成新窗口「"+c.title+"」")};
 
 /* ---------- 启动 / 应用锁 ---------- */
 function boot(){N=jget(KN,[]);if(!Array.isArray(N))N=[];S=jget(KS,{chats:[],cur:null});if(!Array.isArray(S.chats))S={chats:[],cur:null};const sv=jget(KG,{});G=Object.assign({},DEF,sv);if(sv.topp===undefined&&sv.temp!==undefined)G.temp=DEF.temp;if(!sv.groups&&Array.isArray(sv.tpls))G.groups=[{name:"默认",items:sv.tpls}];G.groups=JSON.parse(JSON.stringify(G.groups));G.winTpls=JSON.parse(JSON.stringify(G.winTpls));migrate();S.chats.forEach(fixChat);if(!S.chats.length||!S.chats.find(c=>c.id===S.cur)){if(!S.chats.length)newChat();else S.cur=sorted()[0].id}syncSel();render();setSendUI();renderPrev()}
