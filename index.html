@@ -736,7 +736,7 @@ function gemConv(msgs){const sys=[],cs=[];
     if(!parts.length)continue;const role=m.role==="assistant"?"model":"user";
     if(cs.length&&cs[cs.length-1].role===role)cs[cs.length-1].parts.push(...parts);else cs.push({role,parts})}
   const o={contents:cs};if(sys.join("").trim())o.systemInstruction={parts:[{text:sys.join("\n\n")}]};return o}
-function gemBody(msgs,temp,topp,maxTok){const o=gemConv(msgs);o.generationConfig={};if(temp!=null)o.generationConfig.temperature=temp;if(topp!=null)o.generationConfig.topP=topp;if(maxTok)o.generationConfig.maxOutputTokens=maxTok;return o}
+function gemBody(msgs,temp,topp,maxTok,model){const o=gemConv(msgs);o.generationConfig={};if(/gemini-2\.5-flash/i.test(model||""))o.generationConfig.thinkingConfig={thinkingBudget:0};if(temp!=null)o.generationConfig.temperature=temp;if(topp!=null)o.generationConfig.topP=topp;if(maxTok)o.generationConfig.maxOutputTokens=maxTok;return o}
 function gemUrl(model,stream){return "https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+(stream?":streamGenerateContent?alt=sse":":generateContent")}
 function gemText(j){const c=j&&j.candidates&&j.candidates[0];const ps=c&&c.content&&c.content.parts;return ps?ps.map(x=>x.thought?"":(x.text||"")).join(""):""}
 function gemBlock(j){const b=j&&j.promptFeedback&&j.promptFeedback.blockReason;if(b)return "Google 拒绝了这次请求（"+b+"）。换个说法，或调整人设后再试";const c=j&&j.candidates&&j.candidates[0];if(c&&c.finishReason&&/SAFETY|PROHIBITED|BLOCK/i.test(c.finishReason))return "Google 的安全过滤拦住了这条回复（"+c.finishReason+"）";return ""}
@@ -771,14 +771,14 @@ async function ask(c,reply,extra,retried){
   const srcs=[];let blockMsg="";
   if(!/reasoner|r1|o1|o3/i.test(k.model)){const t=(c.temp!==""&&c.temp!=null)?+c.temp:+G.temp,tp=(c.topp!==""&&c.topp!=null)?+c.topp:+G.topp;body.temperature=Math.min(2,Math.max(0,isNaN(t)?0.3:t));body.top_p=Math.min(1,Math.max(0.1,isNaN(tp)?0.8:tp))}
   try{
-    const chain=[body.model];if(isGem(k))for(const m of ["gemini-2.5-flash","gemini-flash-latest","gemini-3-flash-preview","gemini-2.5-flash-lite"])if(!chain.includes(m))chain.push(m);
+    const chain=[body.model];if(isGem(k)){const ok=(G.okModel||{})[k.id];if(ok&&ok!==body.model){chain.length=0;chain.push(ok,body.model)}}if(isGem(k))for(const m of ["gemini-2.5-flash","gemini-flash-latest","gemini-3-flash-preview","gemini-2.5-flash-lite"])if(!chain.includes(m))chain.push(m);
     let r=null,lastErr=null;
     for(let mi=0;mi<chain.length;mi++){
       body.model=chain[mi];lastErr=null;
-      const gm=isGem(k);const rq=gm?{u:gemUrl(body.model,true),h:{"Content-Type":"application/json","x-goog-api-key":k.key},b:gemBody(body.messages,body.temperature,body.top_p)}:{u:url,h:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},b:body};
+      const gm=isGem(k);const rq=gm?{u:gemUrl(body.model,true),h:{"Content-Type":"application/json","x-goog-api-key":k.key},b:gemBody(body.messages,body.temperature,body.top_p,0,body.model)}:{u:url,h:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},b:body};
       try{r=await fetch(rq.u,{method:"POST",headers:rq.h,body:JSON.stringify(rq.b),signal:ctrl.signal,referrerPolicy:"no-referrer",credentials:"omit"})}
       catch(e){if(e.name==="AbortError")throw e;lastErr=e;r=null;if(mi<chain.length-1)continue;throw e}
-      if(r.ok)break;
+      if(r.ok){if(isGem(k)&&(G.okModel||{})[k.id]!==body.model){G.okModel=Object.assign({},G.okModel,{[k.id]:body.model});saveG()}break}
       let t="";try{t=(await r.text()).slice(0,300)}catch{}
       lastErr=new Error(`请求失败 ${r.status}：${t||r.statusText}`);
       if(mi<chain.length-1&&[404,429,500,502,503,504].includes(r.status)){toast(`${chain[mi]} 暂时不可用，换 ${chain[mi+1]} 重试…`,2500);continue}
@@ -983,7 +983,7 @@ $("#gGo").onclick=async()=>{
   const msgs=[{role:"system",content:sys},...gHist.map((m,i)=>i===last?{role:"user",content:(last===0?"【用户的一句话】\n"+m.content+"\n\n请据此设计一个全新的身份，并把所有栏目全部填满。":"【修改要求：请在上一版的基础上改，并重新输出全部栏目】\n"+m.content)}:m)];
   gBusy=true;gCtrl=new AbortController();setGenUI();$("#gSt").textContent="生成中，人设比较长，可能要十几秒…";
   try{
-    const gm=isGem(k);const body=gm?gemBody(msgs,0.85,null,8000):{model:k.model,messages:msgs,stream:false};if(!gm&&!/reasoner|r1|o1|o3/i.test(k.model)){body.temperature=0.85;body.max_tokens=4000}
+    const gm=isGem(k);const body=gm?gemBody(msgs,0.85,null,8000,k.model):{model:k.model,messages:msgs,stream:false};if(!gm&&!/reasoner|r1|o1|o3/i.test(k.model)){body.temperature=0.85;body.max_tokens=4000}
     const r=await fetch(gm?gemUrl(k.model,false):url,{method:"POST",headers:gm?{"Content-Type":"application/json","x-goog-api-key":k.key}:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},body:JSON.stringify(body),signal:gCtrl.signal,referrerPolicy:"no-referrer",credentials:"omit"});
     if(!r.ok){let t="";try{t=(await r.text()).slice(0,200)}catch{}throw new Error(`请求失败 ${r.status}：${t||r.statusText}`)}
     const j=await r.json();const txt=(gm?gemText(j):((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"")).trim();
