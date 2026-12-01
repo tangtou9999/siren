@@ -224,6 +224,11 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .rtools{display:flex;flex-direction:column;gap:2px;padding-bottom:4px;margin-bottom:2px;border-bottom:1px solid var(--line)}
 #rDot{display:none;top:2px;right:2px;min-width:10px;width:10px;height:10px;padding:0;border-radius:50%}
 .rail:not(.closed) #rDot{display:none!important}
+.it .x{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:0}
+.it .x .ic{width:20px;height:20px;stroke-width:1.6}
+.it .x.on{color:var(--accent)}.it .x.on .ic{fill:var(--accent);fill-opacity:.18}
+.it .x.del:active{color:var(--danger);background:rgba(250,81,81,.12)}
+.it{padding:12px 8px}
 </style>
 </head>
 <body>
@@ -314,6 +319,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
     <div class="card2" style="padding:12px 14px"><div id="smStat" style="font-size:13.5px;line-height:1.6;color:var(--sub)"></div></div>
     <div class="f"><label>摘要内容（可直接修改）</label><textarea id="smText" style="min-height:34vh" placeholder="还没有摘要。聊到一定条数后会自动生成，也可以点下面「立即总结」，或者自己写。"></textarea></div>
     <div class="r2" style="margin-bottom:10px"><button class="btn" id="smNow">立即总结</button><button class="btn" id="smNote">存到记事本</button></div>
+    <button class="btn" id="smPrev" style="width:100%;margin-bottom:10px;display:none">恢复上一版（总结得不好时用）</button>
     <button class="btn dan" id="smClear" style="width:100%;margin-bottom:14px">清空摘要</button>
     <div class="card2">
       <div class="f"><label>自动总结（本窗口）</label><select id="smOn"><option value="">跟随全局设置</option><option value="on">开：聊长了自动总结</option><option value="off">关：只带最近几条，不总结</option></select></div>
@@ -554,11 +560,12 @@ function blankChat(){return{id:uid(),title:"新窗口",persona:"",remind:"",useG
 function fixChat(c){const b=blankChat();for(const k of TPLKEYS)if(c[k]===undefined)c[k]=b[k];if(!c.rules)c.rules=defRules();if(!Array.isArray(c.mem))c.mem=[];if(c.web===undefined)c.web="";if(c.sum===undefined)c.sum=null;if(c.sumOn===undefined)c.sumOn="";if(c.sumUse===undefined)c.sumUse=true}
 function applyTpl(c,t){const b=blankChat();TPLKEYS.forEach(k=>{c[k]=JSON.parse(JSON.stringify(t[k]!==undefined?t[k]:b[k]))});if(c.title==="新窗口"&&t.name)c.title=t.name.slice(0,40)}
 function newChat(t){const c=blankChat();if(t)applyTpl(c,t);S.chats.unshift(c);S.cur=c.id;save();return c}
-function openChat(id){if(busy){toast("AI 正在回复，先停止或等它回完");return}S.cur=id;selMode=false;picked.clear();save();render();syncSel();closeAll()}
+function openChat(id){if(busy){toast("AI 正在回复，先停止或等它回完");return}S.cur=id;selMode=false;picked.clear();save();render();syncSel();closeAll();setTimeout(()=>maybeSummarize(chat()),800)}
 function sorted(){return [...S.chats].sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated))}
+const IC_PIN='<svg viewBox="0 0 24 24" class="ic"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3z"/><path d="M12 14.5V21"/></svg>',IC_EDIT='<svg viewBox="0 0 24 24" class="ic"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',IC_DEL='<svg viewBox="0 0 24 24" class="ic"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7"/><path d="M10.5 11v5M13.5 11v5"/></svg>';
 function renderDrawer(){
   const q=$("#q").value.trim().toLowerCase(),dl=$("#dl");
-  if(!q){dl.innerHTML=sorted().map(c=>{const l=c.msgs[c.msgs.length-1];return `<div class="it ${c.id===S.cur?"cur":""}" data-open="${c.id}"><div class="t"><b>${c.pinned?"📌 ":""}${esc(c.title)}</b><small>${l?esc(l.text.replace(/\s+/g," ").slice(0,40)||"[图片]"):"空窗口"}</small></div><button class="x" data-pin="${c.id}" aria-label="置顶">${c.pinned?"⭐":"☆"}</button><button class="x" data-ren="${c.id}" aria-label="重命名">✎</button><button class="x" data-del="${c.id}" aria-label="删除">🗑</button></div>`}).join("")||'<div class="empty" style="margin-top:40px">还没有窗口</div>';return}
+  if(!q){dl.innerHTML=sorted().map(c=>{const l=c.msgs[c.msgs.length-1];return `<div class="it ${c.id===S.cur?"cur":""}" data-open="${c.id}"><div class="t"><b>${esc(c.title)}</b><small>${l?esc(l.text.replace(/\s+/g," ").slice(0,40)||"[图片]"):"空窗口"}</small></div><button class="x ${c.pinned?"on":""}" data-pin="${c.id}" aria-label="置顶">${IC_PIN}</button><button class="x" data-ren="${c.id}" aria-label="重命名">${IC_EDIT}</button><button class="x del" data-del="${c.id}" aria-label="删除">${IC_DEL}</button></div>`}).join("")||'<div class="empty" style="margin-top:40px">还没有窗口</div>';return}
   const hits=[];for(const c of sorted()){if(c.title.toLowerCase().includes(q))hits.push({c,m:null});for(const m of c.msgs){if(m.text&&m.text.toLowerCase().includes(q))hits.push({c,m})}if(hits.length>150)break}
   const mark=(t)=>{const i=t.toLowerCase().indexOf(q);if(i<0)return esc(t.slice(0,60));const a=Math.max(0,i-14);return esc(t.slice(a,i))+"<mark>"+esc(t.slice(i,i+q.length))+"</mark>"+esc(t.slice(i+q.length,i+q.length+46))};
   dl.innerHTML=hits.length?hits.map(h=>`<button class="hit" data-hc="${h.c.id}" data-hm="${h.m?h.m.id:""}"><small>${esc(h.c.title)}${h.m?" · "+(h.m.role==="user"?"我":"AI")+" · "+fmt(h.m.ts):""}</small>${h.m?mark(h.m.text):mark(h.c.title)}</button>`).join(""):'<div class="empty" style="margin-top:40px">没有找到</div>'}
@@ -568,7 +575,7 @@ function renameChat(id){const c=S.chats.find(x=>x.id===id);if(!c)return;const n=
 /* ---------- 面板开关 ---------- */
 const sheets=["#sMenu","#sMem","#sSum","#sGen","#sEdit","#sChat","#sTpl","#sSet"];
 function show(el){$("#mask").classList.add("show");$(el).classList.add("show")}
-function closeAll(){["#drawer",...sheets].forEach(s=>$(s).classList.remove("show"));$("#mask").classList.remove("show")}
+function closeAll(){try{if($("#q").value){$("#q").value="";renderDrawer()}}catch{}["#drawer",...sheets].forEach(s=>$(s).classList.remove("show"));$("#mask").classList.remove("show")}
 let snapG="";
 function cancelSet(){try{const o=JSON.parse(snapG);G.groups=o.g;G.winTpls=o.w}catch{}dP=[];closeAll()}
 $("#mask").onclick=()=>{if($("#sSet").classList.contains("show"))cancelSet();else closeAll()};
@@ -752,7 +759,7 @@ async function summarizeRange(c,from,to){
   const sys="你是对话摘要助手。把「已有摘要」和「新增聊天」合并成一份更新后的前情摘要，供 AI 在之后的对话里当作记忆使用。\n要求：\n1. 只保留之后还有用的信息：人物及关系、重要事实与事件时间线、用户的偏好/禁忌/性格、已做的决定与约定的规则、尚未解决的问题、AI 之前给出的关键结论或策略。\n2. 删掉寒暄、重复、已过时的内容；新信息与旧摘要冲突时以新的为准。\n3. 用简体中文要点列表，按主题分组，简洁具体，必要时保留很短的关键原话。\n4. 总长度不超过 "+max+" 字。\n5. 只输出摘要本身，不要前言、不要解释。";
   const out=await callOnce([{role:"system",content:sys},{role:"user",content:"【已有摘要】\n"+(old||"（无）")+"\n\n【新增聊天】\n"+list.map(x=>x.ln).join("\n")}],Math.min(8000,Math.ceil(max*1.6)));
   if(!out||out.length<10)throw new Error("摘要为空");
-  const last=list[list.length-1];c.sum={text:out.slice(0,max*2),lastId:last.m.id,upto:last.i+1,ts:Date.now(),n:((c.sum&&c.sum.n)||0)+list.length};save();return true}
+  const last=list[list.length-1];c.sum={text:out.slice(0,max*2),prev:old,lastId:last.m.id,upto:last.i+1,ts:Date.now(),n:((c.sum&&c.sum.n)||0)+list.length};save();return true}
 async function maybeSummarize(c){
   if(!c||!sumOnFor(c)||sumBusy.has(c.id)||busy)return;const keep=Math.max(1,+(c.ctx||G.ctx)||20),step=G.sumStep||20;
   sumBusy.add(c.id);try{
@@ -762,17 +769,18 @@ async function maybeSummarize(c){
   }catch(e){if(Date.now()-sumFailT>600000){sumFailT=Date.now();toast("摘要更新失败，下次再试",2200)}}finally{sumBusy.delete(c.id)}}
 function sumStat(c){const st=sumIdx(c),total=c.msgs.filter(usable).length,raw=c.msgs.slice(st).filter(usable).length;
   return c.sum&&c.sum.text?`已总结 ${c.sum.n||st} 条旧消息 · 另有 ${raw} 条原文直接发给 AI · 更新于 ${fmt(c.sum.ts||Date.now())}`:`还没有摘要。本窗口共 ${total} 条消息，最近 ${Math.max(1,+(c.ctx||G.ctx)||20)} 条始终发原文；旧消息积累到 ${G.sumStep||20} 条后自动总结${sumOnFor(c)?"":"（本窗口自动总结已关）"}。`}
-function openSum(){const c=chat();if(!c)return;$("#smText").value=c.sum?c.sum.text:"";$("#smOn").value=c.sumOn||"";$("#smUse").checked=c.sumUse!==false;$("#smStat").textContent=sumStat(c);show("#sSum")}
-function saveSum(){const c=chat();if(!c)return;const t=$("#smText").value.trim();if(!t){c.sum=null}else if(!c.sum)c.sum={text:t,lastId:null,upto:0,ts:Date.now(),n:0};else if(c.sum.text!==t){c.sum.text=t;c.sum.ts=Date.now()}c.sumOn=$("#smOn").value;c.sumUse=$("#smUse").checked;save();renderTop()}
+function openSum(){const c=chat();if(!c)return;$("#smText").value=c.sum?c.sum.text:"";$("#smOn").value=c.sumOn||"";$("#smUse").checked=c.sumUse!==false;$("#smStat").textContent=sumStat(c);$("#smPrev").style.display=(c.sum&&c.sum.prev)?"block":"none";show("#sSum")}
+function saveSum(){const c=chat();if(!c)return;const t=$("#smText").value.trim();if(!t){c.sum=null}else if(!c.sum)c.sum={text:t,lastId:null,upto:0,ts:Date.now(),n:0};else if(c.sum.text!==t){c.sum.prev=c.sum.text;c.sum.text=t;c.sum.ts=Date.now()}c.sumOn=$("#smOn").value;c.sumUse=$("#smUse").checked;save();renderTop()}
 $("#bSum").onclick=openSum;
 $("#smClose").onclick=()=>{saveSum();closeAll()};
 $("#smClear").onclick=()=>{const c=chat();if(!c)return;if(!confirm("清空这份摘要？聊天记录不会受影响，之后会重新自动总结。"))return;c.sum=null;$("#smText").value="";save();renderTop();$("#smStat").textContent=sumStat(c)};
+$("#smPrev").onclick=()=>{const c=chat();if(!c||!c.sum||!c.sum.prev)return;const t=c.sum.prev;c.sum.prev=c.sum.text;c.sum.text=t;$("#smText").value=t;save();toast("已换回上一版（再点一次可换回来）")};
 $("#smNote").onclick=()=>{const t=$("#smText").value.trim();toast(addNote(t)?"已存入记事本":"摘要是空的")};
 $("#smNow").onclick=async()=>{const c=chat();if(!c)return;if(busy)return toast("AI 正在回复，等它回完再总结");if(sumBusy.has(c.id))return toast("正在总结中…");saveSum();
   const keep=Math.max(1,+(c.ctx||G.ctx)||20);if(!hasKey())return toast("请先在设置里填写 API Key");
   sumBusy.add(c.id);$("#smNow").disabled=true;$("#smStat").textContent="正在总结，请稍等…";
   try{let did=false;for(let pass=0;pass<6;pass++){const st=sumIdx(c),to=c.msgs.length-keep;if(c.msgs.slice(st,Math.max(st,to)).filter(usable).length<2)break;if(!(await summarizeRange(c,st,to)))break;did=true}
-    $("#smText").value=c.sum?c.sum.text:"";toast(did?"已更新聊天摘要":`没有可总结的旧消息（最近 ${keep} 条保留原文）`,2200);renderTop()}
+    $("#smText").value=c.sum?c.sum.text:"";$("#smPrev").style.display=(c.sum&&c.sum.prev)?"block":"none";toast(did?"已更新聊天摘要":`没有可总结的旧消息（最近 ${keep} 条保留原文）`,2200);renderTop()}
   catch(e){toast("总结失败："+(e.name==="AbortError"?"超时":e.message),2800)}finally{sumBusy.delete(c.id);$("#smNow").disabled=false;$("#smStat").textContent=sumStat(c)}};
 function buildMsgs(c,visionNow,imgData,extra){
   const sys=persona(c),rl=rulesText(c);const out=[];
@@ -1099,7 +1107,7 @@ $("#gOk").onclick=()=>{
   selMode=false;picked.clear();syncSel();save();closeAll();render();toast("已生成新窗口「"+c.title+"」")};
 
 /* ---------- 启动 / 应用锁 ---------- */
-function boot(){N=jget(KN,[]);if(!Array.isArray(N))N=[];S=jget(KS,{chats:[],cur:null});if(!Array.isArray(S.chats))S={chats:[],cur:null};const sv=jget(KG,{});G=Object.assign({},DEF,sv);if(sv.topp===undefined&&sv.temp!==undefined)G.temp=DEF.temp;if(!sv.groups&&Array.isArray(sv.tpls))G.groups=[{name:"默认",items:sv.tpls}];G.groups=JSON.parse(JSON.stringify(G.groups));G.winTpls=JSON.parse(JSON.stringify(G.winTpls));migrate();S.chats.forEach(fixChat);if(!S.chats.length||!S.chats.find(c=>c.id===S.cur)){if(!S.chats.length)newChat();else S.cur=sorted()[0].id}syncSel();render();setSendUI();renderPrev()}
+function boot(){N=jget(KN,[]);if(!Array.isArray(N))N=[];S=jget(KS,{chats:[],cur:null});if(!Array.isArray(S.chats))S={chats:[],cur:null};const sv=jget(KG,{});G=Object.assign({},DEF,sv);if(sv.topp===undefined&&sv.temp!==undefined)G.temp=DEF.temp;if(!sv.groups&&Array.isArray(sv.tpls))G.groups=[{name:"默认",items:sv.tpls}];G.groups=JSON.parse(JSON.stringify(G.groups));G.winTpls=JSON.parse(JSON.stringify(G.winTpls));migrate();S.chats.forEach(fixChat);if(!S.chats.length||!S.chats.find(c=>c.id===S.cur)){if(!S.chats.length)newChat();else S.cur=sorted()[0].id}syncSel();render();setSendUI();renderPrev();setTimeout(()=>maybeSummarize(chat()),1500)}
 async function start(){
   const lockData=jget(KL,null);
   if(lockData){
