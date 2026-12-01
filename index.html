@@ -769,6 +769,7 @@ async function ask(c,reply,extra,retried){
   const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:buildMsgs(c,vision,imgData,extra),stream:true};
   if(useWeb)body.tools=[{type:"deepseek_web_search",name:"deepseek_web_search"},{type:"deepseek_read_url",name:"deepseek_read_url"}];
   const srcs=[];let blockMsg="";
+  if(vision&&body.messages.length>11){const sy=body.messages.filter(m=>m.role==="system"),rest=body.messages.filter(m=>m.role!=="system");body.messages=[...sy,...rest.slice(-10)]}
   if(!/reasoner|r1|o1|o3/i.test(k.model)){const t=(c.temp!==""&&c.temp!=null)?+c.temp:+G.temp,tp=(c.topp!==""&&c.topp!=null)?+c.topp:+G.topp;body.temperature=Math.min(2,Math.max(0,isNaN(t)?0.3:t));body.top_p=Math.min(1,Math.max(0.1,isNaN(tp)?0.8:tp))}
   try{
     const chain=[body.model];if(isGem(k)){const ok=(G.okModel||{})[k.id];if(ok&&ok!==body.model){chain.length=0;chain.push(ok,body.model)}}if(isGem(k))for(const m of ["gemini-2.5-flash","gemini-flash-latest","gemini-3-flash-preview","gemini-2.5-flash-lite"])if(!chain.includes(m))chain.push(m);
@@ -776,8 +777,9 @@ async function ask(c,reply,extra,retried){
     for(let mi=0;mi<chain.length;mi++){
       body.model=chain[mi];lastErr=null;
       const gm=isGem(k);const rq=gm?{u:gemUrl(body.model,true),h:{"Content-Type":"application/json","x-goog-api-key":k.key},b:gemBody(body.messages,body.temperature,body.top_p,0,body.model)}:{u:url,h:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},b:body};
-      try{r=await fetch(rq.u,{method:"POST",headers:rq.h,body:JSON.stringify(rq.b),signal:ctrl.signal,referrerPolicy:"no-referrer",credentials:"omit"})}
-      catch(e){if(e.name==="AbortError")throw e;lastErr=e;r=null;if(mi<chain.length-1)continue;throw e}
+      const ac=new AbortController(),onAb=()=>ac.abort();ctrl.signal.addEventListener("abort",onAb);let tmo=false;const tm=(gm&&mi<chain.length-1)?setTimeout(()=>{tmo=true;ac.abort()},15000):0;
+      try{r=await fetch(rq.u,{method:"POST",headers:rq.h,body:JSON.stringify(rq.b),signal:ac.signal,referrerPolicy:"no-referrer",credentials:"omit"});clearTimeout(tm)}
+      catch(e){clearTimeout(tm);if(e.name==="AbortError"&&!tmo)throw e;lastErr=e;r=null;if(mi<chain.length-1){if(tmo)toast(`${chain[mi]} 太慢，换 ${chain[mi+1]} 重试…`,2500);continue}throw e}finally{ctrl.signal.removeEventListener("abort",onAb)}
       if(r.ok){if(isGem(k)&&(G.okModel||{})[k.id]!==body.model){G.okModel=Object.assign({},G.okModel,{[k.id]:body.model});saveG()}break}
       let t="";try{t=(await r.text()).slice(0,300)}catch{}
       lastErr=new Error(`请求失败 ${r.status}：${t||r.statusText}`);
