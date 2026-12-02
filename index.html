@@ -233,6 +233,13 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .think{margin:6px 0 0;font-size:13px;color:var(--sub);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;max-width:100%}
 .think summary{cursor:pointer;list-style:none}.think summary::-webkit-details-marker{display:none}
 .think div{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;max-height:50vh;overflow:auto}
+.ptb{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 14px}
+.ptb th,.ptb td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:right;white-space:nowrap}
+.ptb th:first-child,.ptb td:first-child{text-align:left;white-space:normal}
+.ptb th{color:var(--sub);font-weight:500}
+.ptb tr.pk td{background:rgba(250,81,81,.07)}.ptb tr.op td{background:rgba(7,193,96,.08)}
+.pth{font-weight:600;margin:6px 0 2px}
+.ptn{color:var(--sub);font-size:12.5px;line-height:1.6;margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -470,6 +477,10 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 
     <details class="grp"><summary><span class="gi">🗂</span><span class="gt"><b>窗口模板</b><small id="sumWt"></small></span></summary>
       <div class="gb"><div id="wtEd"></div><div class="h">在任意窗口的「本窗口设置」里点「存为模板」；新建窗口时可一键套用。</div></div>
+    </details>
+
+    <details class="grp" id="gPrice"><summary><span class="gi">💲</span><span class="gt"><b>价格与深度思考时间表</b><small id="sumPrice">什么时候用深度思考最划算</small></span></summary>
+      <div class="gb"><div id="ptBox"></div></div>
     </details>
 
     <details class="grp"><summary><span class="gi">🔒</span><span class="gt"><b>安全与数据</b><small id="sumLk"></small></span></summary>
@@ -910,6 +921,22 @@ function renderUse(){
   $("#usList").innerHTML=rows.length?rows.map(o=>`<div class="card2" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.n)}</b><span style="font-weight:600;flex:none">${o.$>0?money(o.$):(o.g?"—":"$0")}</span></div><div style="color:var(--sub);font-size:12.5px;line-height:1.55;margin-top:3px">${o.c} 次 · 输入 ${nfmt(o.h+o.i)}（命中缓存 ${nfmt(o.h)}）· 输出 ${nfmt(o.o)}${o.r?`（思考 ${nfmt(o.r)}）`:""}${Object.keys(o.sub).length>1||o.sub["摘要"]||o.sub["识图"]?"<br>其中："+Object.entries(o.sub).map(([k,v])=>`${k==="chat"?"聊天":k} ${money(v)}`).join("、"):""}${o.g?`<br>另有 ${nfmt(o.g)} token 来自 Gemini（不计金额）`:""}</div></div>`).join(""):'<div class="empty" style="margin:30px 0">这个时间段还没有用量记录。从这次更新之后的对话才开始统计。</div>';
   const peak=isPeak(Date.now());$("#usNow").textContent=`现在是 DeepSeek ${peak?"高峰时段（价格是平时的 "+(P.peak||2)+" 倍）":"非高峰时段（半价）"}。`;
   document.querySelectorAll("#sUse [data-pr]").forEach(inp=>{const ks=inp.dataset.pr.split(".");let v=P;for(const k of ks)v=v&&v[k];inp.value=v==null?"":v})}
+function renderPtable(){
+  const box=$("#ptBox");if(!box)return;const P=priceCfg(),fx=+P.fx||0,pk=+P.peak||2;
+  const u=x=>"$"+(x>=0.1?x.toFixed(2):x>=0.01?x.toFixed(3):x.toFixed(4)),y=x=>fx?" ¥"+(x*fx>=1?(x*fx).toFixed(2):(x*fx).toFixed(3)):"";
+  const rows=[["Flash","非高峰",P.flash,1],["Flash","高峰",P.flash,pk],["Pro","非高峰",P.pro,1],["Pro","高峰",P.pro,pk]];
+  const per=(t,m,hit,miss,out)=>((hit*t.hit+miss*t.miss+out*t.out)/1e6)*m;
+  let h='<div class="pth">① 单价（每百万 token）</div><table class="ptb"><tr><th>模型·时段</th><th>输入（未命中）</th><th>输入（命中缓存）</th><th>输出</th></tr>';
+  for(const [n,t,pr,m] of rows)h+=`<tr class="${m>1?"pk":"op"}"><td>${n}·${t}</td><td>$${(pr.miss*m).toFixed(3)}</td><td>$${(pr.hit*m).toFixed(4)}</td><td>$${(pr.out*m).toFixed(2)}</td></tr>`;
+  h+='</table><div class="ptn">官方文档里，深度思考和普通模式<b>单价一样</b>，没有加价。深度思考多花的钱，来自它先“想”一大段，这段思考也算输出 token，所以输出会变多。</div>';
+  h+='<div class="pth">② 一次提问大概花多少（示例估算）</div><table class="ptb"><tr><th>模型·时段</th><th>短问答<br>普通</th><th>短问答<br>深度思考</th><th>长对话<br>普通</th><th>长对话<br>深度思考</th></tr>';
+  for(const [n,t,pr,m] of rows){const a=per(pr,m,0,3000,600),b=per(pr,m,0,3000,3000),c=per(pr,m,24000,6000,600),d=per(pr,m,24000,6000,3000);
+    h+=`<tr class="${m>1?"pk":"op"}"><td>${n}·${t}</td><td>${u(a)}</td><td>${u(b)}</td><td>${u(c)}</td><td>${u(d)}</td></tr>`}
+  h+='</table><div class="ptn">短问答：输入 3000 token（全部未命中缓存），普通回答输出 600；深度思考假设输出变成约 3000（5 倍，简单问题差得少，难题可能更多）。长对话：输入 30000 token，其中 24000 命中缓存，输出同上。这是估算，真实花费以「费用统计」为准。'+(fx?`按汇率 ${fx} 换算：Flash 非高峰的短问答深度思考约${y(per(P.flash,1,0,3000,3000))}。`:"")+'</div>';
+  h+='<div class="pth">③ 高峰时间表（越南时间）</div><table class="ptb"><tr><th>时间</th><th>周一至周五</th><th>周六、周日</th></tr><tr class="op"><td>00:00–08:00</td><td>非高峰（半价）</td><td>非高峰</td></tr><tr class="pk"><td>08:00–11:00</td><td>高峰（2 倍）</td><td>非高峰</td></tr><tr class="op"><td>11:00–13:00</td><td>非高峰</td><td>非高峰</td></tr><tr class="pk"><td>13:00–17:00</td><td>高峰（2 倍）</td><td>非高峰</td></tr><tr class="op"><td>17:00–24:00</td><td>非高峰</td><td>非高峰</td></tr></table>';
+  h+='<div class="ptn">建议：想用深度思考，尽量放在<b>越南时间 17:00 以后、午休 11:00–13:00、周末</b>。中国法定节假日官方也按非高峰计价。价格来源 api-docs.deepseek.com，2026-12-02 查询；改价后到「费用统计」页最下面的价格表里手动修改，这里会自动跟着变。</div>';
+  const peak=isPeak(Date.now());h+=`<div class="ptn" style="color:${peak?"var(--danger)":"var(--accent)"};font-weight:600">现在是${peak?"高峰时段，深度思考价格是平时的 "+pk+" 倍":"非高峰时段，现在用深度思考最划算"}。</div>`;
+  box.innerHTML=h;const sm=$("#sumPrice");if(sm)sm.textContent=peak?"现在是高峰时段（2 倍价）":"现在是非高峰时段（半价）"}
 function chat0(id){const c=S.chats.find(x=>x.id===id);return c?c.title.slice(0,16):""}
 function openUse(){renderUse();show("#sUse")}
 $("#bUse").onclick=openUse;$("#usClose").onclick=closeAll;
@@ -1040,7 +1067,7 @@ function refreshSums(){const g=id=>$("#"+id);const m=dP.find(x=>x.id===$("#uMain
   g("sumTp").textContent=G.groups.length+" 组 · "+G.groups.reduce((n,x)=>n+x.items.length,0)+" 条";
   g("sumWt").textContent=G.winTpls.length?G.winTpls.length+" 个模板":"还没有模板";
   g("sumLk").textContent=(pinPlain!==null?"应用锁已开":"应用锁未开")}
-function loadSetUI(){dP=(G.providers||[]).map(x=>({id:x.id,name:x.name,base:x.base,model:x.model,key:keyOf(x.id)}));optsP($("#uMainP"),false,G.mainP);optsP($("#uVisP"),true,G.visP);renderPv();$("#uWeb").checked=!!G.web;$("#uThink").checked=!!G.think;$("#uSumAuto").checked=G.sumAuto!==false;$("#uSumStep").value=G.sumStep||20;$("#uSumMax").value=G.sumMax||1500;$("#uWebModel").value=G.webModel||"deepseek-flash";$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt();refreshSums()}
+function loadSetUI(){try{renderPtable()}catch{}dP=(G.providers||[]).map(x=>({id:x.id,name:x.name,base:x.base,model:x.model,key:keyOf(x.id)}));optsP($("#uMainP"),false,G.mainP);optsP($("#uVisP"),true,G.visP);renderPv();$("#uWeb").checked=!!G.web;$("#uThink").checked=!!G.think;$("#uSumAuto").checked=G.sumAuto!==false;$("#uSumStep").value=G.sumStep||20;$("#uSumMax").value=G.sumMax||1500;$("#uWebModel").value=G.webModel||"deepseek-flash";$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt();refreshSums()}
 $("#pvEd").oninput=e=>{const t=e.target,i=t.dataset.pi;if(i===undefined)return;dP[+i][t.dataset.pf]=t.value;if(t.dataset.pf==="name"||t.dataset.pf==="key")keepSel();const sm=t.closest(".pv").querySelector("summary");sm.querySelector("b").textContent=dP[+i].name||"未命名";sm.querySelector("small").textContent=dP[+i].model||"";refreshSums()};
 $("#pvEd").onclick=async e=>{
   const pm=e.target.dataset.pmodels,ps=e.target.dataset.pset;
