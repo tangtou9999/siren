@@ -244,6 +244,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .gbar.show{display:flex}
 .gbar input{width:56px;padding:5px 6px;border-radius:9px;border:1px solid var(--line);background:var(--card);text-align:center;font-size:15px}
 .gbar .btn{padding:6px 12px;font-size:13px;min-height:0}
+.bub.plan{min-width:230px}.bub.plan .ps{margin:6px 0;line-height:1.5}.bub.plan small{color:var(--sub)}.bub.plan .pl{font-weight:600;margin-top:8px}.bub.plan .pbt{display:flex;gap:8px;margin:10px 0 4px}.bub.plan .pbt .btn{flex:1}.bub.plan .pnm{margin:6px 0}
 .gn{font-size:12.5px;font-weight:600;margin:0 0 3px 2px;display:flex;align-items:center;gap:6px}
 .gn i{width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-size:12px;display:flex;align-items:center;justify-content:center}
 .pv .pvb .f textarea,.pv .pvb .f select{background-color:var(--card)}
@@ -376,7 +377,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
   <div class="sh"><button id="gpCancel" class="btn">取消</button><span id="gTitle">新建群聊</span><button id="gpOk" class="btn pri">完成</button></div>
   <div class="sb">
     <div class="card2">
-      <div class="f"><label>群的玩法（随时可以在「群设置」里切换，成员和聊天记录都保留）</label><select id="gMode"><option value="normal">👥 普通群（点名谁，谁回复）</option><option value="debate">💬 讨论 / 辩论群</option><option value="pipeline">🔗 流水线群（一个接一个干活）</option><option value="panel">⚖️ 评审团群（各自独立打分，最后汇总）</option></select><div class="h" id="gModeH"></div></div>
+      <div class="f"><label>群的玩法（随时可以在「群设置」里切换，成员和聊天记录都保留）</label><select id="gMode"><option value="flow">🧭 智能群（推荐：用一句话指挥，调度员安排流程）</option><option value="normal">👥 普通群（点名谁，谁回复）</option><option value="debate">💬 讨论 / 辩论群</option><option value="pipeline">🔗 流水线群（一个接一个干活）</option><option value="panel">⚖️ 评审团群（各自独立打分，最后汇总）</option></select><div class="h" id="gModeH"></div></div>
       <div class="f"><label>群名</label><input id="gpName" placeholder="例如：法庭辩论 / 项目评审会"></div>
       <div class="f"><label>群里在聊什么（场景、背景，可选）</label><textarea id="gTopic" style="min-height:90px" placeholder="例如：一起评审我的「越南语学习短视频」项目，能不能做到月入 1 万。每个人从自己的立场出发。"></textarea></div>
     </div>
@@ -586,8 +587,9 @@ function cbox(lang,code){
 function md(t){t=hideMem(t);const parts=String(t).split("```");let o="";parts.forEach((p,i)=>{if(i%2===1){const nl=p.indexOf("\n");let lang="",code=p;if(nl>=0&&nl<24&&/^[\w+#.-]*$/.test(p.slice(0,nl).trim())){lang=p.slice(0,nl).trim();code=p.slice(nl+1)}o+=cbox(lang,code.replace(/\n$/,""))}else{let s=esc(p);if(i>0)s=s.replace(/^\n+/,"");if(i<parts.length-1)s=s.replace(/\n+$/,"");s=s.replace(/`([^`\n]+)`/g,'<code class="ic" data-ic>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6}\s+(.+)$/gm,"<b>$1</b>");s=s.split(/(<code class="ic" data-ic>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:x.replace(/https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s<>，。；、）)】」])+/g,u=>`<span class="ic" data-ic>${u}</span>`)).join("");o+=s}});return o}
 
 /* ---------- 渲染 ---------- */
-function renderTop(){try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg&&cg.grp&&document.activeElement!==$("#gRounds"))$("#gRounds").value=cg.grp.rounds||1;if(cg&&cg.grp){const md=cg.grp.mode||"debate",dm=md==="debate",nm=md==="normal";$("#gRL").style.display=dm?"":"none";$("#gRounds").style.display=dm?"":"none";$("#gRU").style.display=dm?"":"none";$("#gRL").textContent=dm?"👥 每次聊":"";$("#gpGo").textContent=busy?"■ 停止":(dm?"▶ 继续聊":nm?"▶ 重新回复":"▶ 重新跑一遍");if(!dm){$("#gbar").dataset.m=md}}}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
+function renderTop(){try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg&&cg.grp&&document.activeElement!==$("#gRounds"))$("#gRounds").value=cg.grp.rounds||1;if(cg&&cg.grp){const md=cg.grp.mode||"debate",dm=md==="debate",nm=md==="normal",fw=md==="flow";$("#gRL").style.display=dm?"":"none";$("#gRounds").style.display=dm?"":"none";$("#gRU").style.display=dm?"":"none";$("#gRL").textContent=dm?"👥 每次聊":"";$("#gpGo").textContent=busy?"■ 停止":(dm?"▶ 继续聊":fw?"▶ 重新规划":nm?"▶ 重新回复":"▶ 重新跑一遍");if(!dm){$("#gbar").dataset.m=md}}}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
 function msgHTML(m){
+  if(m.plan)return planHTML(m);
   const isMe=m.role==="user";
   const imgs=(m.imgs&&m.imgs.length)?`<div class="imgs">${m.imgs.map(id=>`<img data-img="${esc(id)}" alt="图片">`).join("")}</div>`:"";
   const body=m.err?esc(m.text):((busy&&!isMe&&G.streamMode==="final"&&chat().msgs[chat().msgs.length-1]===m)?"":md(m.text));
@@ -712,6 +714,8 @@ const box=$("#msgs");
 box.addEventListener("click",e=>{
   const cc=e.target.closest("[data-cc]");if(cc){const pre=cc.closest(".cb").querySelector("pre");copy(pre.textContent).then(ok=>toast(ok?"已复制代码":"复制失败"));e.stopPropagation();return}
   const ic=e.target.closest("[data-ic]");if(ic&&!selMode){copy(ic.textContent).then(ok=>toast(ok?"已复制":"复制失败"));return}
+  const pg=e.target.closest("[data-pgo]");if(pg){const c=chat(),m=c&&c.msgs.find(x=>x.id===pg.dataset.pgo);if(m&&m.plan)runPlanMsg(c,m);return}
+  const pn=e.target.closest("[data-pno]");if(pn){const c=chat(),m=c&&c.msgs.find(x=>x.id===pn.dataset.pno);if(m&&m.plan&&m.plan.status==="pending"){m.plan.status="cancel";save();render(true)}return}
   const cp=e.target.closest("[data-cp]");if(cp){const c=chat(),m=c&&c.msgs.find(x=>x.id===cp.dataset.cp);if(m)copy(m.text).then(ok=>toast(ok?"已复制整条":"复制失败"));return}
   const sn=e.target.closest("[data-sn]");if(sn){const c=chat(),m=c&&c.msgs.find(x=>x.id===sn.dataset.sn);toast(m&&addNote(m.text)?"已存入记事本":"这条没有文字");return}
   const mc=e.target.closest("[data-mc]");if(mc){if(!selMode)openMem();return}
@@ -940,7 +944,7 @@ function buildGroupMsgs(c,reply,extra){
   const sysParts=[gp,g.topic?"【群聊场景】\n"+g.topic:"","【你的角色】你是「"+me.name+"」。\n"+(me.persona||"（没有额外设定，按名字和场景自然发言）"),rules,rulesText(c),memText(c),sumText(c)].filter(Boolean);
   const out=[{role:"system",content:sysParts.join("\n\n")+"\n\n【执行要求】以上设定是最高优先级指令，必须严格遵守。"}];
   const parts=[];const rl=rulesText(c);if(rl)parts.push(rl);const rm=remind(c);if(rm)parts.push(rm);if(extra)parts.push(extra);
-  const tail="\n\n【轮到「"+me.name+"」发言。只输出你这一条发言的内容。】"+(parts.length?"\n【请严格遵守，不要在回答中提及这段提醒】\n"+parts.join("\n"):"");
+  const tail="\n\n【轮到「"+me.name+"」发言。只输出你这一条发言的内容。】"+(reply.hint?"\n【交给你的任务】"+reply.hint+"\n请按这个任务来发言。":"")+(parts.length?"\n【请严格遵守，不要在回答中提及这段提醒】\n"+parts.join("\n"):"");
   const msgs=[];
   for(const m of histMsgs(c)){if(m===reply)continue;
     if(m.role==="assistant"&&m.from===me.id)msgs.push({role:"assistant",content:m.text});
@@ -962,12 +966,13 @@ async function groupRun(c,rounds){
       let ui=null;for(let i=c.msgs.length-1;i>=0;i--)if(c.msgs[i].role==="user"){ui=c.msgs[i];break}
       if(!ui)toast("先在下面发一条任务，再让他们开工");else{
         const task=(ut(ui)+(ui.imgText?"\n[图片内容："+ui.imgText+"]":"")).trim();
-        if(md==="normal"){const tg=grpTargets(g,task);if(!tg.length)toast("没点名：请在话里带上成员昵称（如「张三，…」或「@张三」），或说「所有人」",3600);else for(const m of tg){if(grpStop)break;await grpSay(c,m)}}
+        if(md==="flow")await planFlow(c,g,task);
+        else if(md==="normal"){const tg=grpTargets(g,task);if(!tg.length)toast("没点名：请在话里带上成员昵称（如「张三，…」或「@张三」），或说「所有人」",3600);else for(const m of tg){if(grpStop)break;await grpSay(c,m)}}
         else if(md==="pipeline")await pipelineLoop(c,g,task);else await panelLoop(c,g,task)}}
   }finally{grpRun=false;grpStop=false;busy=false;ctrl=null;setSendUI();render(true);setTimeout(()=>maybeSummarize(c),400)}}
-async function grpSay(c,m,job,tag){
+async function grpSay(c,m,job,tag,opt){
   const reply={id:uid(),role:"assistant",text:"",ts:Date.now(),from:m.id,fromName:m.name,color:m.color};
-  if(job)reply.job=job;if(tag)reply.tag=tag;
+  if(job)reply.job=job;if(tag)reply.tag=tag;if(opt){if(opt.hint)reply.hint=opt.hint;if(opt.web)reply.web=true}
   c.msgs.push(reply);c.updated=Date.now();save();if(chat()===c)render();
   const res=await ask(c,reply,"",false);
   if(!res.ok||res.aborted)grpStop=true;return{reply,ok:res.ok&&!res.aborted}}
@@ -1007,27 +1012,86 @@ async function panelLoop(c,g,task){
   if(sum&&!grpStop&&ops.length){
     const r=await grpSay(c,sum,{input:"【原始材料 / 问题】\n"+task+"\n\n【各位评审的独立意见（顺序已打乱）】\n"+ops.map(o=>"■「"+o.name+"」\n"+o.text).join("\n\n"),instr:"你是汇总人。综合各位评审的独立意见：先列共识，再列分歧（说明各自理由，不要简单取平均或和稀泥），最后给出你的结论和下一步建议。不要隐瞒对立的意见。"},KIND.sum);
     if(r.ok){r.reply.tag="📦 结论";c.updated=Date.now();save()}}}
+/* ---------- 智能群：调度员 + 流程卡 ---------- */
+const PLAN_ST={pending:"待确认",running:"执行中…",done:"✓ 已完成",stopped:"■ 已停止",cancel:"已取消",stale:"已被新流程取代"};
+function shortN(n){return String(n||"").split(/[（(]/)[0].trim()}
+function resolveName(n,names){n=String(n||"").trim();if(!n)return null;let h=names.find(x=>x===n)||names.find(x=>shortN(x)===shortN(n));if(h)return h;h=names.find(x=>shortN(x)&&(n.includes(shortN(x))||shortN(x).includes(shortN(n))&&shortN(n).length>=2));return h||null}
+function planEst(steps,nAll){let e=0;for(const s of steps){if(s.t==="say")e+=s.who==="all"?nAll:s.who.length;else if(s.t==="work"||s.t==="judge")e+=1;else if(s.t==="debate")e+=s.rounds*s.who.length}return e}
+function planText(p){return (p.steps||[]).map((s,i)=>(i+1)+". "+({say:"回复",work:"干活",debate:"辩论",judge:"裁判"}[s.t])+"："+(s.who==="all"?"所有人":[].concat(s.who).join("、"))+(s.t==="debate"?"（"+s.rounds+"轮）":"")+" — "+(s.task||s.topic||"")).join("\n")}
+async function planFlow(c,g,text){
+  const names=g.members.map(m=>m.name),MAXN=20,MAXS=Math.max(3,+g.maxSpeech||40);
+  const lines=g.members.map(m=>"- "+m.name+"："+(m.persona||"（无设定）").replace(/\s+/g," ").slice(0,50)+(m.web==="on"?"（已开联网）":"")).join("\n");
+  const recent=c.msgs.filter(x=>x.role==="user"||(usable(x)&&x.from)).slice(-9,-1).map(trLine).join("\n");
+  const pend=[...c.msgs].reverse().find(x=>x.plan&&x.plan.status==="pending");
+  const sys="你是群聊「调度员」，负责把群主（用户）的话变成可执行的流程。只输出一个 JSON 对象，不要任何别的文字，不要 markdown 代码块。\n【现有群成员】\n"+lines+"\nJSON 格式：\n{\"say\":\"给群主的一句简短说明，可空\",\"newMembers\":[{\"name\":\"昵称(8字内,不重名)\",\"persona\":\"详细人设：身份、背景资料、性格、说话方式、立场，60字以上\"}],\"steps\":[步骤…]}\n步骤类型：\n{\"t\":\"say\",\"who\":[\"名字\"]或\"all\",\"task\":\"这些人这一步做什么（如：回复收到）\"}  各自看群聊记录后回复\n{\"t\":\"work\",\"who\":\"名字\",\"task\":\"…\",\"web\":true或false}  接力干活：只看到原始指令和上一步成果；web=true 表示联网搜索\n{\"t\":\"debate\",\"who\":[\"名字\",\"名字\"],\"rounds\":3,\"topic\":\"要争论的问题\",\"web\":false}  轮流发言、互相反驳\n{\"t\":\"judge\",\"who\":\"名字\",\"task\":\"…\"}  看完前面全部过程，给出最终结论\n规则：\n1. who 只能用现有成员或 newMembers 里的名字，不能用「我」。\n2. 群主只是闲聊、提问调度员或没布置任务：steps 为空数组，在 say 里回应。\n3. 群主要求创建角色时写进 newMembers（可多个），人设要具体、各不相同、有各自立场，不要重名；群主没说让谁做事就不要加步骤。\n4. 步骤尽量少，不要自作主张加步骤；总发言次数控制在 "+MAXS+" 以内。\n5. 只点名某人回复，就用 say。顺序执行：一步完成才进入下一步。"+(pend?"\n6. 目前有一个待确认的流程，如果群主是在修改它，请输出修改后的完整新流程：\n"+planText(pend.plan):"");
+  let raw="";try{raw=await callOnce([{role:"system",content:sys},{role:"user",content:(recent?"【最近的聊天】\n"+recent+"\n\n":"")+"【群主刚说的话】\n"+text.slice(0,3000)}],6000,c,"调度员")}catch(e){toast("调度员出错："+(e.message||e),3600);return}
+  const a=raw.indexOf("{"),b=raw.lastIndexOf("}");let j=null;try{j=JSON.parse(raw.slice(a,b+1))}catch{}
+  if(!j||typeof j!=="object"){toast("调度员没看懂，换个说法再发一次",3200);return}
+  const room=Math.max(0,MAXN-g.members.length),nm=[];
+  for(const x of (Array.isArray(j.newMembers)?j.newMembers:[])){if(nm.length>=room)break;const n=String(x&&x.name||"").trim().slice(0,12);if(!n||n==="我"||n==="调度员"||g.members.some(m=>m.name===n)||nm.some(m=>m.name===n))continue;nm.push({name:n,persona:String(x.persona||"").trim().slice(0,1500)})}
+  const all=[...names,...nm.map(x=>x.name)],steps=[];
+  for(const s of (Array.isArray(j.steps)?j.steps:[]).slice(0,12)){if(!s||typeof s!=="object")continue;const t=s.t;
+    if(t==="say"){let w="all";if(s.who!=="all"){w=[].concat(s.who||[]).map(x=>resolveName(x,all)).filter(Boolean);if(!w.length)continue}steps.push({t,who:w,task:String(s.task||"").slice(0,600)})}
+    else if(t==="work"||t==="judge"){const w=resolveName([].concat(s.who||[])[0],all);if(!w)continue;steps.push({t,who:[w],task:String(s.task||"").slice(0,800),web:!!s.web})}
+    else if(t==="debate"){const w=[...new Set([].concat(s.who||[]).map(x=>resolveName(x,all)).filter(Boolean))];if(w.length<2)continue;steps.push({t,who:w,rounds:Math.min(10,Math.max(1,parseInt(s.rounds)||2)),topic:String(s.topic||"").slice(0,600),web:!!s.web})}}
+  steps.forEach(s=>{if(s.who==="all")s.who="all"});
+  const nAll=g.members.length+nm.length,est=planEst(steps.map(s=>({...s,who:s.who})),nAll);
+  c.msgs.forEach(x=>{if(x.plan&&x.plan.status==="pending")x.plan.status="stale"});
+  const plan={status:"pending",say:String(j.say||"").slice(0,600),newMembers:nm,steps,est,over:est>MAXS,task:text};
+  const pm={id:uid(),role:"assistant",text:"",ts:Date.now(),plan,fromName:"调度员",color:"#8e8e93"};c.msgs.push(pm);c.updated=Date.now();save();if(chat()===c)render();
+  if(steps.length&&!nm.length&&est<=3&&!plan.over)await execPlan(c,g,pm);else if(!steps.length&&!nm.length)plan.status="done",save(),render(true)}
+function planHTML(m){const p=m.plan,pend=p.status==="pending";
+  const st=p.steps.map((s,i)=>`<div class="ps">${i+1}. <b>${{say:"回复",work:"干活",debate:"辩论",judge:"裁判"}[s.t]}</b> ${esc(s.who==="all"?"所有人":s.who.join("、"))}${s.t==="debate"?`（${s.rounds} 轮）`:""}${s.web?" 🌐联网":""}<br><small>${esc(s.task||s.topic||"")}</small></div>`).join("");
+  const nmH=p.newMembers.length?`<details class="pnm"><summary>➕ ${pend?"将创建":"已创建"} ${p.newMembers.length} 个角色</summary>${p.newMembers.map(x=>`<div class="ps"><b>${esc(x.name)}</b><br><small>${esc(x.persona)}</small></div>`).join("")}</details>`:"";
+  return `<div class="row ai" data-id="${m.id}"><span class="ck"></span><div class="col"><div class="gn" style="color:var(--sub)"><i style="background:#8e8e93">调</i>调度员</div><div class="bub plan">${p.say?`<div>${esc(p.say)}</div>`:""}${nmH}${st?`<div class="pl">📋 流程</div>${st}`:""}${p.steps.length?`<div class="h">预计发言约 ${p.est} 次${p.over?"，超过上限，只会执行前面一部分":""}</div>`:""}${pend?`<div class="pbt"><button class="btn pri" data-pgo="${m.id}">▶ 开始执行</button><button class="btn" data-pno="${m.id}">取消</button></div><div class="h">想改？直接再说一句，比如「第二步换成王二」，我会重新出一份。</div>`:`<div class="h">${PLAN_ST[p.status]||""}${p.capped?"（达到次数上限，已停止）":""}</div>`}</div></div></div>`}
+async function execPlan(c,g,pm){
+  const p=pm.plan;let cn=0;
+  for(const x of p.newMembers){if(g.members.length>=20)break;if(g.members.some(m=>m.name===x.name))continue;g.members.push({id:uid(),name:x.name,persona:x.persona,pid:"",model:"",temp:"",web:"",color:GCOL[g.members.length%GCOL.length]});cn++}
+  const mem=n=>g.members.find(m=>m.name===n);const used=new Set();
+  for(const s of p.steps)(s.who==="all"?g.members.map(m=>m.name):s.who).forEach(n=>used.add(n));
+  for(const n of used){const m=mem(n);if(!m)continue;const pr=provOf(m.pid)||provOf(G.mainP);if(!pr||!keyOf(pr.id)){toast(`「${n}」用的接口还没填 API Key`,3200);p.newMembers=[];save();render(true);return}}
+  p.newMembers=p.newMembers.filter(x=>g.members.some(m=>m.name===x.name));
+  p.status="running";save();render(true);
+  const MAXS=Math.max(3,+g.maxSpeech||40);let cnt=0,prevOut="",prevName="",log=[],lastWork=null;
+  const say=async(m,job,tag,opt)=>{if(cnt>=MAXS){p.capped=true;grpStop=true;return null}cnt++;const r=await grpSay(c,m,job,tag,opt);if(r.ok)log.push({n:m.name,t:r.reply.text.trim()});return r};
+  for(const s of p.steps){if(grpStop)break;
+    const ms=(s.who==="all"?g.members.map(m=>m.name):s.who).map(mem).filter(Boolean);
+    if(s.t==="say"){for(const m of ms){if(grpStop)break;await say(m,null,"",{hint:s.task})}}
+    else if(s.t==="work"||s.t==="judge"){const m=ms[0];if(!m)continue;
+      const input="【原始指令】\n"+p.task+(s.t==="judge"?"\n\n【前面的全过程】\n"+log.map(x=>"■「"+x.n+"」\n"+x.t).join("\n\n"):(prevOut?"\n\n【上一环节成果（来自「"+prevName+"」）】\n"+prevOut:""));
+      const r=await say(m,{input,instr:(s.task||"按你的角色完成工作")+(s.t==="judge"?"\n你是裁判：综合前面全过程，指出各方对错和取舍，给出最终结论或最终版本。":"")},s.t==="judge"?"裁判":"干活",{web:s.web});
+      if(r&&r.ok){prevOut=r.reply.text.trim();prevName=m.name;lastWork=r.reply;if(s.t==="judge")r.reply.tag="📦 最终版"}}
+    else if(s.t==="debate"){const start=log.length;
+      for(let r=0;r<s.rounds&&!grpStop;r++)for(const m of ms){if(grpStop)break;await say(m,null,"辩论",{hint:"辩题："+s.topic+"。你按自己的人设和立场发言，先回应对方上一轮的论点再提出新的，不要重复自己说过的话。",web:s.web})}
+      prevOut=log.slice(start).map(x=>"「"+x.n+"」"+x.t).join("\n\n");prevName="辩论过程"}}
+  if(lastWork&&!grpStop&&!lastWork.tag.includes("最终")&&p.steps[p.steps.length-1].t==="work")lastWork.tag="📦 成品";
+  p.status=grpStop?"stopped":"done";c.updated=Date.now();save();render(true)}
+async function runPlanMsg(c,pm){
+  if(grpRun||busy)return toast("现在有人在发言，先等一下或点停止");if(pm.plan.status!=="pending")return;
+  grpRun=true;grpStop=false;busy=true;setSendUI();
+  try{await execPlan(c,c.grp,pm)}finally{grpRun=false;grpStop=false;busy=false;ctrl=null;setSendUI();render(true);setTimeout(()=>maybeSummarize(c),400)}}
 function openGrp(c){
-  gdChat=c;gd=c?JSON.parse(JSON.stringify({mode:c.grp.mode||"debate",maxRetry:c.grp.maxRetry>=0?c.grp.maxRetry:2,title:c.title,topic:c.grp.topic||"",rounds:c.grp.rounds||1,order:c.grp.order||"fixed",auto:c.grp.auto!==false,members:c.grp.members})):{mode:"normal",maxRetry:2,title:"",topic:"",rounds:1,order:"fixed",auto:true,members:[{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[0]},{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[1]}]};
+  gdChat=c;gd=c?JSON.parse(JSON.stringify({mode:c.grp.mode||"debate",maxRetry:c.grp.maxRetry>=0?c.grp.maxRetry:2,title:c.title,topic:c.grp.topic||"",rounds:c.grp.rounds||1,order:c.grp.order||"fixed",auto:c.grp.auto!==false,members:c.grp.members})):{mode:"flow",maxRetry:2,title:"",topic:"",rounds:1,order:"fixed",auto:true,members:[{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[0]},{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[1]}]};
   $("#gTitle").textContent=c?"群设置":"新建群聊";$("#gpName").value=gd.title;$("#gTopic").value=gd.topic;$("#gRoundsS").value=gd.rounds;$("#gOrder").value=gd.order;$("#gAuto").checked=gd.auto;$("#gMode").value=gd.mode;$("#gMode").disabled=false;$("#gRetry").value=gd.maxRetry;normKinds();syncGMode();renderGMem();show("#sGrp")}
-const MODEH={normal:"像微信群：你点名谁谁回复（「张三，你怎么看」或「@张三」），说「所有人」「大家」就全员各回一次。没点名就没人回。大家都能看到群里的聊天记录。",debate:"成员轮流发言，每个人都能看到群里已经说出口的话，互相反驳、补充。适合：辩论、评审会、头脑风暴。",pipeline:"成员按顺序接力干活：每个人只拿到「原始任务 + 上一位的成果」，看不到别人的设定。可设「创作 / 审改 / 把关」，把关不过会打回重写。适合：文案→审查→脚本这类工作流。",panel:"每位评委只拿到你的问题，各自独立判断，互相看不到（想法最独立），最后由「汇总人」列出共识和分歧。适合：评估项目、做决策、找漏洞。"};
+const MODEH={flow:"像工作群一样用嘴指挥：你说「@所有人 收到」「张三联网调研，李四整理，王二收尾」，调度员会把话变成流程卡，你点开始后他们自动接力、辩论、裁判。还能说「再创建 10 个虚拟角色」，调度员会帮你造人并写好背景资料。",normal:"像微信群：你点名谁谁回复（「张三，你怎么看」或「@张三」），说「所有人」「大家」就全员各回一次。没点名就没人回。大家都能看到群里的聊天记录。",debate:"成员轮流发言，每个人都能看到群里已经说出口的话，互相反驳、补充。适合：辩论、评审会、头脑风暴。",pipeline:"成员按顺序接力干活：每个人只拿到「原始任务 + 上一位的成果」，看不到别人的设定。可设「创作 / 审改 / 把关」，把关不过会打回重写。适合：文案→审查→脚本这类工作流。",panel:"每位评委只拿到你的问题，各自独立判断，互相看不到（想法最独立），最后由「汇总人」列出共识和分歧。适合：评估项目、做决策、找漏洞。"};
 function kindOpts(md){return md==="pipeline"?["work","edit","gate"]:md==="panel"?["voice","sum"]:[]}
 function normKinds(){const o=kindOpts(gd.mode);gd.members.forEach((m,i)=>{if(!o.length)delete m.kind;else if(!o.includes(m.kind))m.kind=(gd.mode==="panel"&&i===gd.members.length-1)?"sum":o[0]})}
-function syncGMode(){const md=gd.mode;$("#gModeH").textContent=MODEH[md];$("#gRoundsBox").style.display=$("#gOrderBox").style.display=md==="debate"?"":"none";$("#gRetryBox").style.display=md==="pipeline"?"":"none";$("#gTopic").placeholder=md==="pipeline"?"例如：给「越南语学习」短视频账号写内容。张三写文案，李四审改，王二做成分镜脚本。":md==="panel"?"例如：评审我的「越南语学习短视频」项目，能不能月入 1 万。请每位评委按自己的立场挑毛病。":"例如：一起评审我的「越南语学习短视频」项目，能不能做到月入 1 万。每个人从自己的立场出发。"}
+function syncGMode(){const md=gd.mode;$("#gModeH").textContent=MODEH[md];$("#gRoundsBox").style.display=$("#gOrderBox").style.display=md==="debate"?"":"none";$("#gRetryBox").style.display=md==="pipeline"?"":"none";$("#gTopic").placeholder=md==="flow"?"例如：这是我的项目工作群，目标是做越南语学习短视频账号。（可不填，之后在群里直接下指令）":md==="pipeline"?"例如：给「越南语学习」短视频账号写内容。张三写文案，李四审改，王二做成分镜脚本。":md==="panel"?"例如：评审我的「越南语学习短视频」项目，能不能月入 1 万。请每位评委按自己的立场挑毛病。":"例如：一起评审我的「越南语学习短视频」项目，能不能做到月入 1 万。每个人从自己的立场出发。"}
 $("#gMode").onchange=()=>{if(!gd)return;gd.mode=$("#gMode").value;gd.members.forEach(m=>delete m.kind);normKinds();syncGMode();renderGMem()};
 function renderGMem(){
   const popts=cur=>`<option value="">跟随默认对话接口（${esc((provOf(G.mainP)||{}).name||"")}）</option>`+(G.providers||[]).map(p=>`<option value="${esc(p.id)}"${p.id===cur?" selected":""}>${esc(p.name)}${keyOf(p.id)?"":"（未填 Key）"}</option>`).join("");
-  $("#gMem").innerHTML=gd.members.map((m,i)=>`<details class="pv" open data-gi="${i}"><summary><span class="dot" style="background:${m.color}"></span><b>${esc(m.name||"成员 "+(i+1))}</b><small>${esc((m.persona||"").replace(/\s+/g," ").slice(0,24))}</small></summary><div class="pvb">
+  $("#gMem").innerHTML=gd.members.map((m,i)=>`<details class="pv"${gd.members.length<=4?" open":""} data-gi="${i}"><summary><span class="dot" style="background:${m.color}"></span><b>${esc(m.name||"成员 "+(i+1))}</b><small>${esc((m.persona||"").replace(/\s+/g," ").slice(0,24))}</small></summary><div class="pvb">
     <div class="f"><label>昵称（群里显示的名字）</label><input data-gi="${i}" data-gf="name" value="${esc(m.name)}" placeholder="例如：张三（法官）" maxlength="12"></div>
     <div class="f"><label>人设（身份、立场、说话方式）</label><textarea data-gi="${i}" data-gf="persona" style="min-height:110px" placeholder="例如：你是审判长，中立严谨，只根据证据和法条提问，会打断偏题的发言。">${esc(m.persona)}</textarea></div>
     ${kindOpts(gd.mode).length?`<div class="f"><label>在群里负责什么</label><select data-gi="${i}" data-gf="kind">${kindOpts(gd.mode).map(k=>`<option value="${k}"${m.kind===k?" selected":""}>${{work:"创作：按任务做出成果",edit:"审改：审查上一位并直接修改",gate:"把关：只判断通过/打回",voice:"评委：独立评审",sum:"汇总人：综合所有评委意见"}[k]}</option>`).join("")}</select></div>`:""}
+    ${gd.mode==="flow"?`<div class="f"><label>联网搜索（仅 DeepSeek 接口可用）</label><select data-gi="${i}" data-gf="web"><option value="">关闭</option><option value="on"${m.web==="on"?" selected":""}>开启（这个成员每次发言都联网）</option></select></div>`:""}
     <div class="f"><label>用哪个接口</label><select data-gi="${i}" data-gf="pid">${popts(m.pid)}</select></div>
     <div class="r2"><div class="f"><label>模型名（留空用接口默认）</label><input data-gi="${i}" data-gf="model" value="${esc(m.model)}" autocapitalize="off" autocorrect="off"></div><div class="f"><label>随机度（可选）</label><input data-gi="${i}" data-gf="temp" type="number" min="0" max="2" step="0.1" value="${esc(m.temp)}" inputmode="decimal"></div></div>
     <button class="btn dan" data-gdel="${i}" style="width:100%">删除这个成员</button></div></details>`).join("")}
 $("#gMem").addEventListener("input",e=>{const t=e.target,i=t.dataset.gi,f=t.dataset.gf;if(i===undefined||!f||!gd)return;gd.members[+i][f]=t.value;if(f==="name"||f==="persona"){const sm=t.closest(".pv").querySelector("summary");sm.querySelector("b").textContent=gd.members[+i].name||"成员 "+(+i+1);sm.querySelector("small").textContent=(gd.members[+i].persona||"").replace(/\s+/g," ").slice(0,24)}});
-$("#gMem").addEventListener("change",e=>{const t=e.target;if(gd&&(t.dataset.gf==="pid"||t.dataset.gf==="kind"))gd.members[+t.dataset.gi][t.dataset.gf]=t.value});
+$("#gMem").addEventListener("change",e=>{const t=e.target;if(gd&&(t.dataset.gf==="pid"||t.dataset.gf==="kind"||t.dataset.gf==="web"))gd.members[+t.dataset.gi][t.dataset.gf]=t.value});
 $("#gMem").addEventListener("click",e=>{const i=e.target.dataset.gdel;if(i===undefined||!gd)return;if(gd.members.length<=2)return toast("群里至少要有 2 个成员");gd.members.splice(+i,1);renderGMem()});
-$("#gAdd").onclick=()=>{if(!gd)return;if(gd.members.length>=8)return toast("最多 8 个成员");const used=new Set(gd.members.map(m=>m.color));gd.members.push({id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL.find(c=>!used.has(c))||GCOL[gd.members.length%8]});normKinds();renderGMem()};
+$("#gAdd").onclick=()=>{if(!gd)return;if(gd.members.length>=(gd.mode==="flow"?20:8))return toast("最多 "+(gd.mode==="flow"?20:8)+" 个成员");const used=new Set(gd.members.map(m=>m.color));gd.members.push({id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL.find(c=>!used.has(c))||GCOL[gd.members.length%8]});normKinds();renderGMem()};
 $("#gpCancel").onclick=()=>{gd=null;closeAll()};
 $("#gpOk").onclick=()=>{if(!gd)return;
   const names=gd.members.map(m=>(m.name||"").trim());if(names.some(n=>!n))return toast("每个成员都要有昵称，这样你才分得清谁在说话");
@@ -1127,8 +1191,9 @@ async function ask(c,reply,extra,retried){
   if(!/^https:\/\//i.test(url)){toast("接口地址必须以 https:// 开头");return{ok:false}}
   ctrl=new AbortController();busy=true;setSendUI();
   if(hasImg&&canSee&&!lastUser.imgText){reply.status="🔍 正在识别图片…";render(true);try{lastUser.imgText=await extractImg(lastUser,c);save()}catch(e){busy=false;ctrl=null;setSendUI();reply.status="";reply.err=true;reply.text=e.name==="AbortError"?"":(e.message==="Failed to fetch"||e.message==="Load failed"?"识图失败：网络连接不上识图接口":"识图失败："+e.message);if(e.name==="AbortError"){c.msgs=c.msgs.filter(x=>x!==reply)}c.updated=Date.now();save();render(true);return{ok:e.name==="AbortError"}}reply.status="";}
-  const useWeb=!vision&&webOn(c)&&isDS(k);
-  if(webOn(c)&&!useWeb&&!retried)toast(vision?"带图提问不联网":"联网目前只支持 DeepSeek 接口，这次未联网");
+  const wantWeb=webOn(c)||!!reply.web||(c.grp&&((c.grp.members.find(x=>x.id===reply.from)||{}).web==="on"));
+  const useWeb=!vision&&wantWeb&&isDS(k);
+  if(wantWeb&&!useWeb&&!retried)toast(vision?"带图提问不联网":"联网目前只支持 DeepSeek 接口，这次未联网");
   const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:(c.grp?buildGroupMsgs(c,reply,extra):buildMsgs(c,vision,imgData,extra)),stream:true};
   const thinkOn=thinkOnFor(c)&&isDS(k);
   if(thinkOnFor(c)&&!thinkOn&&!retried)toast("深度思考目前只支持 DeepSeek 接口，这次未启用");
