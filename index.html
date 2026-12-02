@@ -240,6 +240,14 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .ptb tr.pk td{background:rgba(250,81,81,.07)}.ptb tr.op td{background:rgba(7,193,96,.08)}
 .pth{font-weight:600;margin:6px 0 2px}
 .ptn{color:var(--sub);font-size:12.5px;line-height:1.6;margin:0 0 12px}
+.gbar{display:none;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--sub);flex-wrap:wrap}
+.gbar.show{display:flex}
+.gbar input{width:56px;padding:5px 6px;border-radius:9px;border:1px solid var(--line);background:var(--card);text-align:center;font-size:15px}
+.gbar .btn{padding:6px 12px;font-size:13px;min-height:0}
+.gn{font-size:12.5px;font-weight:600;margin:0 0 3px 2px;display:flex;align-items:center;gap:6px}
+.gn i{width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-size:12px;display:flex;align-items:center;justify-content:center}
+.pv .pvb .f textarea,.pv .pvb .f select{background-color:var(--card)}
+.pv .dot{width:12px;height:12px;border-radius:50%;flex:none;align-self:center}
 </style>
 </head>
 <body>
@@ -260,6 +268,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
   </div>
   <div class="foot" id="foot">
     <div class="prev" id="prev"></div>
+    <div class="gbar" id="gbar"><span>👥 每次聊</span><input id="gRounds" type="number" min="1" max="50" inputmode="numeric"><span>轮</span><button class="btn" id="gpGo">▶ 继续聊</button><button class="btn" id="gSet">⚙ 群设置</button></div>
     <div class="inp">
       <button class="ib" id="bImg" aria-label="添加图片或文件"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button>
       <textarea id="ta" rows="1" placeholder="问点什么…"></textarea>
@@ -283,7 +292,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 <div class="mask" id="mask"></div>
 <div id="drawer">
   <div class="dh"><input id="q" type="search" placeholder="搜索全部聊天记录" autocomplete="off"><button class="btn pri" id="dNew">＋ 新建</button></div>
-  <div class="nwm" id="nwm"><button class="btn" id="nwAI">✨ AI 帮我写人设（一句话生成）</button><button class="btn" id="nwBlank">📄 空白窗口 / 套用模板</button></div>
+  <div class="nwm" id="nwm"><button class="btn" id="nwAI">✨ AI 帮我写人设（一句话生成）</button><button class="btn" id="nwGrp">👥 新建群聊（多个 AI 一起聊 / 辩论）</button><button class="btn" id="nwBlank">📄 空白窗口 / 套用模板</button></div>
   <div id="dl"></div>
 </div>
 
@@ -363,6 +372,24 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
   </div>
 </div>
 
+<div class="sheet full" id="sGrp">
+  <div class="sh"><button id="gpCancel" class="btn">取消</button><span id="gTitle">新建群聊</span><button id="gpOk" class="btn pri">完成</button></div>
+  <div class="sb">
+    <div class="card2">
+      <div class="f"><label>群名</label><input id="gpName" placeholder="例如：法庭辩论 / 项目评审会"></div>
+      <div class="f"><label>群里在聊什么（场景、背景，可选）</label><textarea id="gTopic" style="min-height:90px" placeholder="例如：一起评审我的「越南语学习短视频」项目，能不能做到月入 1 万。每个人从自己的立场出发。"></textarea></div>
+    </div>
+    <div class="card2">
+      <div class="f"><label>每次自动聊几轮（每人说一次算 1 轮）</label><input id="gRoundsS" type="number" min="1" max="50" inputmode="numeric"><div class="h">想让他们聊久一点，出门前设成 10 轮，回来再看。群聊页面上方也能随时改。</div></div>
+      <div class="f"><label>发言顺序</label><select id="gOrder"><option value="fixed">按成员顺序</option><option value="random">每轮随机</option></select></div>
+      <label class="swrow"><span><b>我发言后自动开聊</b><small>关掉后，我说的话只放进群里，点「继续聊」他们才开始。</small></span><input type="checkbox" class="tgl" id="gAuto"></label>
+    </div>
+    <div id="gMem"></div>
+    <button class="btn" id="gAdd" style="width:100%;margin-bottom:12px">＋ 添加成员</button>
+    <div class="h" style="line-height:1.65">每个成员是一次单独的 AI 请求：只带自己的人设，只能看到群里已经说出口的话，看不到别人的人设，所以会各说各的立场。成员可以选不同的接口和模型（先在设置→接口管理里添加，例如 DeepSeek、Gemini、ChatGPT）。每说一句话都会花一次钱，费用统计里能看到每个角色花了多少。</div>
+  </div>
+</div>
+
 <div class="sheet" id="sMenu"><div class="menu" id="menuBody"></div></div>
 
 <div class="sheet" id="sEdit">
@@ -428,7 +455,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
     <details class="grp"><summary><span class="gi">🔌</span><span class="gt"><b>接口管理</b><small id="sumApi"></small></span></summary>
       <div class="gb">
         <div id="pvEd"></div>
-        <select id="pvAdd"><option value="">＋ 添加接口…</option><option value="deepseek">DeepSeek</option><option value="gemini">Gemini（能看图）</option><option value="custom">自定义（OpenAI 兼容）</option></select>
+        <select id="pvAdd"><option value="">＋ 添加接口…</option><option value="deepseek">DeepSeek</option><option value="gemini">Gemini（能看图）</option><option value="openai">OpenAI（ChatGPT）</option><option value="custom">自定义（OpenAI 兼容）</option></select>
         <div class="f" style="margin-top:14px"><label>联网时使用的模型</label><input id="uWebModel" placeholder="deepseek-flash" autocapitalize="off" autocorrect="off"><div class="h">DeepSeek 官方要求联网搜索用 deepseek-flash 模型。联网只在选中 DeepSeek 接口、且不带图时生效。</div></div>
         <div class="h">看图的分工：聊天始终用上面的「对话用的接口」（如 DeepSeek）。你发图片时，「看图用的接口」只负责把图片转成文字，转出来的文字交给对话接口去回答，所以回复速度和不带图时一样。识图结果会存在那条消息上，重新生成不会再识别一次。</div>
       </div>
@@ -557,7 +584,7 @@ function cbox(lang,code){
 function md(t){t=hideMem(t);const parts=String(t).split("```");let o="";parts.forEach((p,i)=>{if(i%2===1){const nl=p.indexOf("\n");let lang="",code=p;if(nl>=0&&nl<24&&/^[\w+#.-]*$/.test(p.slice(0,nl).trim())){lang=p.slice(0,nl).trim();code=p.slice(nl+1)}o+=cbox(lang,code.replace(/\n$/,""))}else{let s=esc(p);if(i>0)s=s.replace(/^\n+/,"");if(i<parts.length-1)s=s.replace(/\n+$/,"");s=s.replace(/`([^`\n]+)`/g,'<code class="ic" data-ic>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6}\s+(.+)$/gm,"<b>$1</b>");s=s.split(/(<code class="ic" data-ic>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:x.replace(/https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s<>，。；、）)】」])+/g,u=>`<span class="ic" data-ic>${u}</span>`)).join("");o+=s}});return o}
 
 /* ---------- 渲染 ---------- */
-function renderTop(){try{syncWeb();syncThink()}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
+function renderTop(){try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg&&cg.grp&&document.activeElement!==$("#gRounds"))$("#gRounds").value=cg.grp.rounds||1}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
 function msgHTML(m){
   const isMe=m.role==="user";
   const imgs=(m.imgs&&m.imgs.length)?`<div class="imgs">${m.imgs.map(id=>`<img data-img="${esc(id)}" alt="图片">`).join("")}</div>`:"";
@@ -565,8 +592,9 @@ function msgHTML(m){
   const fl=(m.files&&m.files.length)?`<div class="fl">${m.files.map(f=>`<div class="fchip">📎 <span>${esc(f.name)}</span><small>${fsz(f.size)}</small></div>`).join("")}</div>`:"";
   const last=chat().msgs[chat().msgs.length-1]===m;
   const memL=chat().mem||[];const mc=(m.mem||[]).map(id=>memL.find(x=>x.id===id)).filter(Boolean).map(x=>`<div class="memcard" data-mc="1">🧠 <b>已存入本窗口记忆</b>（点开查看 / 编辑）<br>${esc(x.text.replace(/\s+/g," ").slice(0,60))}${x.text.length>60?"…":""}</div>`).join("");
-  const meta=`<div class="meta"><span>${fmt(m.ts)}</span><button data-cp="${m.id}">复制</button><button data-sn="${m.id}">存记事本</button><button data-more="${m.id}">⋯</button>${!isMe&&last&&!busy?`<button data-regen="${m.id}">↻ 重新生成</button>`:""}${!isMe&&!busy&&!m.err||!isMe&&!busy&&m.err?`<button data-rr="${m.id}">↻＋提醒</button>`:""}</div>`;
-  return `<div class="row ${isMe?"me":"ai"}" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div class="col"><div class="bub ${m.err?"err":""}">${imgs}${fl}${body||(busy&&!isMe?(m.status?`<span style="color:var(--sub)">${esc(m.status)}</span>`:'<span class="dots"><span></span><span></span><span></span></span>'):"")}</div>${mc}${thinkHTML(m)}${srcHTML(m)}${meta}</div></div>`}
+  const meta=`<div class="meta"><span>${fmt(m.ts)}</span><button data-cp="${m.id}">复制</button><button data-sn="${m.id}">存记事本</button><button data-more="${m.id}">⋯</button>${!isMe&&last&&!busy?`<button data-regen="${m.id}">↻ 重新生成</button>`:""}${!isMe&&!busy&&!m.from?`<button data-rr="${m.id}">↻＋提醒</button>`:""}</div>`;
+  const gn=m.fromName?`<div class="gn" style="color:${m.color||"var(--sub)"}"><i style="background:${m.color||"#888"}">${esc(m.fromName.slice(0,1))}</i>${esc(m.fromName)}</div>`:"";
+  return `<div class="row ${isMe?"me":"ai"}" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div class="col">${gn}<div class="bub ${m.err?"err":""}"${m.color?` style="border-left:3px solid ${m.color}"`:""}>${imgs}${fl}${body||(busy&&!isMe?(m.status?`<span style="color:var(--sub)">${esc(m.status)}</span>`:'<span class="dots"><span></span><span></span><span></span></span>'):"")}</div>${mc}${thinkHTML(m)}${srcHTML(m)}${meta}</div></div>`}
 function srcHTML(m){return (m.srcs&&m.srcs.length)?`<div class="srcs">🌐 来源${m.srcs.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>`:""}
 async function fillImgs(root){for(const im of root.querySelectorAll("img[data-img]:not([src])")){const d=await getImg(im.dataset.img);if(d)im.src=d;else im.alt="图片已丢失"}}
 function render(keepScroll){
@@ -612,7 +640,7 @@ async function delChat(id){const c=S.chats.find(x=>x.id===id);if(!c||busy&&id===
 function renameChat(id){const c=S.chats.find(x=>x.id===id);if(!c)return;const n=prompt("窗口名称",c.title);if(n&&n.trim()){c.title=n.trim().slice(0,40);save();renderDrawer();renderTop()}}
 
 /* ---------- 面板开关 ---------- */
-const sheets=["#sMenu","#sMem","#sSum","#sUse","#sGen","#sEdit","#sChat","#sTpl","#sSet"];
+const sheets=["#sMenu","#sMem","#sSum","#sUse","#sGrp","#sGen","#sEdit","#sChat","#sTpl","#sSet"];
 function show(el){$("#mask").classList.add("show");$(el).classList.add("show")}
 function closeAll(){try{if($("#q").value){$("#q").value="";renderDrawer()}}catch{}["#drawer",...sheets].forEach(s=>$(s).classList.remove("show"));$("#mask").classList.remove("show")}
 let snapG="";
@@ -631,6 +659,7 @@ $("#dl").onclick=e=>{
 function doNew(t){selMode=false;newChat(t);render();syncSel();closeAll();toast("已新建窗口");$("#ta").focus()}
 function askNew(){if(busy)return toast("AI 正在回复，先停止或等它回完");const cur=chat();if(!G.winTpls.length){if(cur&&!cur.msgs.length&&!cur.persona&&!cur.remind){closeAll();toast("当前已经是空白新窗口，直接输入就行");$("#ta").focus();return}doNew(null);return}closeAll();menuMsg=null;$("#menuBody").innerHTML=`<button data-nt="-1">空白窗口</button>`+G.winTpls.map((t,i)=>`<button data-nt="${i}">套用模板：${esc(t.name)}</button>`).join("")+`<button data-a="x" style="color:var(--sub)">取消</button>`;show("#sMenu")}
 $("#dNew").onclick=()=>$("#nwm").classList.toggle("show");
+$("#nwGrp").onclick=()=>{$("#nwm").classList.remove("show");if(busy)return toast("AI 正在回复，先停止或等它回完");closeAll();openGrp(null)};
 $("#nwBlank").onclick=()=>{$("#nwm").classList.remove("show");askNew()};
 $("#nwAI").onclick=()=>{$("#nwm").classList.remove("show");if(busy)return toast("AI 正在回复，先停止或等它回完");closeAll();openGen()};
 const numOr=(v,lo,hi,fl)=>{const n=fl?parseFloat(v):parseInt(v);return isNaN(n)?"":Math.min(hi,Math.max(lo,n))};
@@ -640,7 +669,7 @@ function mountQuick(selId,chId,taId,clrId,pref){const sel=$(selId),ch=$(chId);fi
 function fillTplSel(){const sel=$("#cTplSel");sel.innerHTML=G.winTpls.length?G.winTpls.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join(""):'<option value="">（还没有模板）</option>'}
 function fillChatSheet(){const c=chat();if(!c)return;fixChat(c);$("#cName").value=c.title;$("#cPersona").value=c.persona||"";$("#cUseG").checked=c.useG!==false;$("#cUseGR").checked=c.useGR!==false;$("#rMax").value=c.rules.max||0;$("#rBan").value=c.rules.ban||"";$("#rFirst").checked=!!c.rules.first;$("#rOut").checked=!!c.rules.out;$("#cFix").value=c.autoFix||"inherit";$("#cRemind").value=c.remind||"";mountQuick("#cGroup","#cChips","#cRemind","#cClrR",c.group);$("#cCtx").value=c.ctx;$("#cHead").value=c.head;$("#cTemp").value=c.temp;$("#cTopp").value=c.topp;fillTplSel()}
 function readChatSheet(c){c.title=$("#cName").value.trim().slice(0,40)||"新窗口";c.persona=$("#cPersona").value;c.useG=$("#cUseG").checked;c.useGR=$("#cUseGR").checked;c.rules={max:Math.max(0,parseInt($("#rMax").value)||0),ban:$("#rBan").value.trim(),first:$("#rFirst").checked,out:$("#rOut").checked};c.autoFix=$("#cFix").value;c.remind=$("#cRemind").value;c.group=(G.groups[+$("#cGroup").value]||{}).name||"";c.ctx=numOr($("#cCtx").value,1,200);c.head=numOr($("#cHead").value,0,50);c.temp=numOr($("#cTemp").value,0,2,true);c.topp=numOr($("#cTopp").value,0.1,1,true)}
-$("#ttl").onclick=()=>{if(!chat())return;fillChatSheet();show("#sChat")};
+$("#ttl").onclick=()=>{const c=chat();if(!c)return;if(c.grp){openGrp(c);return}fillChatSheet();show("#sChat")};
 $("#cCancel").onclick=closeAll;
 $("#cClose").onclick=()=>{const c=chat();if(c){readChatSheet(c);save();renderTop()}closeAll()};
 $("#cPre").onclick=e=>{const k=e.target.dataset.p;if(!k)return;if(k==="glob"){$("#cTemp").value="";$("#cTopp").value=""}else{$("#cTemp").value=PRE[k][0];$("#cTopp").value=PRE[k][1]}};
@@ -790,7 +819,7 @@ async function callOnce(msgs,maxTok,c0,kind){
     if(!r.ok)throw new Error(`请求失败 ${r.status}`);const j=await r.json();recUsage(c0,kind||"摘要",k,k.model,normUsage(j,false));return((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"").trim()
   }finally{clearTimeout(tm)}}
 const sumBusy=new Set();let sumFailT=0;
-function trLine(m){let t=(m.text||"").trim();if(m.imgText)t+=" [图片内容："+m.imgText.slice(0,300)+"]";else if(m.imgs&&m.imgs.length)t+=" [发了图片]";if(m.files&&m.files.length)t+=" [附件："+m.files.map(f=>f.name).join("、")+"]";return (m.role==="user"?"用户":"AI")+"："+t.slice(0,700)}
+function trLine(m){let t=(m.text||"").trim();if(m.imgText)t+=" [图片内容："+m.imgText.slice(0,300)+"]";else if(m.imgs&&m.imgs.length)t+=" [发了图片]";if(m.files&&m.files.length)t+=" [附件："+m.files.map(f=>f.name).join("、")+"]";return (m.role==="user"?"用户":(m.fromName||"AI"))+"："+t.slice(0,700)}
 /* 把 c.msgs[from, to) 合并进摘要；一次最多处理约 14000 字，返回是否处理了内容 */
 async function summarizeRange(c,from,to){
   const list=[];let tot=0;for(let i=from;i<to;i++){const m=c.msgs[i];if(!usable(m)||!(m.text||m.imgText||m.files))continue;const ln=trLine(m);if(tot+ln.length>14000&&list.length)break;list.push({m,i,ln});tot+=ln.length}
@@ -888,6 +917,74 @@ async function extractImg(m,c0){
   const r=await fetch(k.base.replace(/\/+$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},body:JSON.stringify({model:k.model,messages:msgs,stream:false,temperature:0.2}),signal:ac.signal,referrerPolicy:"no-referrer",credentials:"omit"});
   if(!r.ok){let t="";try{t=(await r.text()).slice(0,200)}catch{}throw new Error(`${r.status}：${t}`)}
   const j=await r.json(),out=((j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"").trim();if(!out)throw new Error("没有识别出内容");return out}
+/* ---------- 群聊 ---------- */
+let grpRun=false,grpStop=false,gd=null,gdChat=null;
+const GCOL=["#3b82f6","#ef4444","#10b981","#f59e0b","#8b5cf6","#ec4899","#14b8a6","#f97316"];
+function grpCfg(c,reply){const m=c.grp.members.find(x=>x.id===reply.from)||c.grp.members[0],p=provOf(m.pid)||provOf(G.mainP);return p?{id:p.id,base:p.base,key:keyOf(p.id),model:(m.model||"").trim()||p.model}:{id:"",base:"",key:"",model:""}}
+function histMsgs(c){const n=Math.max(1,+(c.ctx||G.ctx)||20);let h=c.msgs.filter(usable);
+  if(c.sumUse!==false&&sumOnFor(c)){const st=sumIdx(c),L=c.msgs.length;h=c.msgs.slice(Math.max(Math.min(st,Math.max(0,L-n)),L-(n+3*(G.sumStep||20)),0)).filter(usable)}
+  else if(h.length>n)h=h.slice(-n);return h}
+function buildGroupMsgs(c,reply,extra){
+  const g=c.grp,me=g.members.find(x=>x.id===reply.from)||g.members[0],names=g.members.filter(x=>x.id!==me.id).map(x=>"「"+x.name+"」");
+  const gp=(c.useG!==false?(G.persona||"").trim():"");
+  const rules="【群聊规则】这是一个多人群聊，你是「"+me.name+"」。群里还有："+names.join("、")+"，以及用户（显示为「我」）。\n1. 你只能以「"+me.name+"」的身份发言，一次只发一条消息；不要替别人写台词，不要在开头加「"+me.name+"：」这样的名字。\n2. 先读完前面所有人说的话（发言人用【名字】标出），直接回应与你有关、或你不同意的地方；坚持你自己的立场和人设，不要为了和气轻易附和或让步。\n3. 有新的论点、证据或问题再发言，不要重复别人已经说过的话。用户说话时优先回应用户。\n4. 你看不到别人的人设，只能根据他们说出口的话来判断他们。";
+  const sysParts=[gp,g.topic?"【群聊场景】\n"+g.topic:"","【你的角色】你是「"+me.name+"」。\n"+(me.persona||"（没有额外设定，按名字和场景自然发言）"),rules,rulesText(c),memText(c),sumText(c)].filter(Boolean);
+  const out=[{role:"system",content:sysParts.join("\n\n")+"\n\n【执行要求】以上设定是最高优先级指令，必须严格遵守。"}];
+  const parts=[];const rl=rulesText(c);if(rl)parts.push(rl);const rm=remind(c);if(rm)parts.push(rm);if(extra)parts.push(extra);
+  const tail="\n\n【轮到「"+me.name+"」发言。只输出你这一条发言的内容。】"+(parts.length?"\n【请严格遵守，不要在回答中提及这段提醒】\n"+parts.join("\n"):"");
+  const msgs=[];
+  for(const m of histMsgs(c)){if(m===reply)continue;
+    if(m.role==="assistant"&&m.from===me.id)msgs.push({role:"assistant",content:m.text});
+    else{const who=m.role==="user"?"我":(m.fromName||"AI");let t=m.role==="user"?ut(m):m.text;if(m.imgText)t+="\n[图片内容："+m.imgText+"]";
+      const line="【"+who+"】"+t;if(msgs.length&&msgs[msgs.length-1].role==="user")msgs[msgs.length-1].content+="\n\n"+line;else msgs.push({role:"user",content:line})}}
+  if(!msgs.length||msgs[0].role!=="user")msgs.unshift({role:"user",content:"（以下是群聊记录）"});
+  if(msgs[msgs.length-1].role!=="user")msgs.push({role:"user",content:"（轮到你发言了）"});
+  msgs[msgs.length-1].content+=tail;
+  return out.concat(msgs)}
+async function groupRun(c,rounds){
+  if(grpRun||!c||!c.grp)return;const g=c.grp;
+  for(const m of g.members){const p=provOf(m.pid)||provOf(G.mainP);if(!p||!keyOf(p.id)){toast(`「${m.name}」用的接口还没填 API Key（设置→接口管理）`,3200);return}}
+  rounds=Math.min(50,Math.max(1,parseInt(rounds)||1));grpRun=true;grpStop=false;busy=true;setSendUI();
+  try{
+    const lu=c.msgs[c.msgs.length-1];
+    if(lu&&lu.role==="user"&&lu.imgs&&lu.imgs.length&&!lu.imgText&&visOK()){toast("正在识别图片…",1500);ctrl=new AbortController();try{lu.imgText=await extractImg(lu,c);save()}catch(e){if(e.name==="AbortError")grpStop=true;else toast("识图失败："+e.message,3000)}ctrl=null}
+    let lastId=null;
+    for(let r=0;r<rounds&&!grpStop;r++){
+      let order=[...g.members];if(g.order==="random"){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}if(order.length>1&&order[0].id===lastId)order.push(order.shift())}
+      for(const m of order){if(grpStop)break;
+        const reply={id:uid(),role:"assistant",text:"",ts:Date.now(),from:m.id,fromName:m.name,color:m.color};
+        c.msgs.push(reply);c.updated=Date.now();save();if(chat()===c)render();
+        const res=await ask(c,reply,"",false);lastId=m.id;
+        if(!res.ok||res.aborted)grpStop=true}}
+  }finally{grpRun=false;grpStop=false;busy=false;ctrl=null;setSendUI();render(true);setTimeout(()=>maybeSummarize(c),400)}}
+function openGrp(c){
+  gdChat=c;gd=c?JSON.parse(JSON.stringify({title:c.title,topic:c.grp.topic||"",rounds:c.grp.rounds||1,order:c.grp.order||"fixed",auto:c.grp.auto!==false,members:c.grp.members})):{title:"",topic:"",rounds:1,order:"fixed",auto:true,members:[{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[0]},{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[1]}]};
+  $("#gTitle").textContent=c?"群设置":"新建群聊";$("#gpName").value=gd.title;$("#gTopic").value=gd.topic;$("#gRoundsS").value=gd.rounds;$("#gOrder").value=gd.order;$("#gAuto").checked=gd.auto;renderGMem();show("#sGrp")}
+function renderGMem(){
+  const popts=cur=>`<option value="">跟随默认对话接口（${esc((provOf(G.mainP)||{}).name||"")}）</option>`+(G.providers||[]).map(p=>`<option value="${esc(p.id)}"${p.id===cur?" selected":""}>${esc(p.name)}${keyOf(p.id)?"":"（未填 Key）"}</option>`).join("");
+  $("#gMem").innerHTML=gd.members.map((m,i)=>`<details class="pv" open data-gi="${i}"><summary><span class="dot" style="background:${m.color}"></span><b>${esc(m.name||"成员 "+(i+1))}</b><small>${esc((m.persona||"").replace(/\s+/g," ").slice(0,24))}</small></summary><div class="pvb">
+    <div class="f"><label>昵称（群里显示的名字）</label><input data-gi="${i}" data-gf="name" value="${esc(m.name)}" placeholder="例如：张三（法官）" maxlength="12"></div>
+    <div class="f"><label>人设（身份、立场、说话方式）</label><textarea data-gi="${i}" data-gf="persona" style="min-height:110px" placeholder="例如：你是审判长，中立严谨，只根据证据和法条提问，会打断偏题的发言。">${esc(m.persona)}</textarea></div>
+    <div class="f"><label>用哪个接口</label><select data-gi="${i}" data-gf="pid">${popts(m.pid)}</select></div>
+    <div class="r2"><div class="f"><label>模型名（留空用接口默认）</label><input data-gi="${i}" data-gf="model" value="${esc(m.model)}" autocapitalize="off" autocorrect="off"></div><div class="f"><label>随机度（可选）</label><input data-gi="${i}" data-gf="temp" type="number" min="0" max="2" step="0.1" value="${esc(m.temp)}" inputmode="decimal"></div></div>
+    <button class="btn dan" data-gdel="${i}" style="width:100%">删除这个成员</button></div></details>`).join("")}
+$("#gMem").addEventListener("input",e=>{const t=e.target,i=t.dataset.gi,f=t.dataset.gf;if(i===undefined||!f||!gd)return;gd.members[+i][f]=t.value;if(f==="name"||f==="persona"){const sm=t.closest(".pv").querySelector("summary");sm.querySelector("b").textContent=gd.members[+i].name||"成员 "+(+i+1);sm.querySelector("small").textContent=(gd.members[+i].persona||"").replace(/\s+/g," ").slice(0,24)}});
+$("#gMem").addEventListener("change",e=>{const t=e.target;if(t.dataset.gf==="pid"&&gd)gd.members[+t.dataset.gi].pid=t.value});
+$("#gMem").addEventListener("click",e=>{const i=e.target.dataset.gdel;if(i===undefined||!gd)return;if(gd.members.length<=2)return toast("群里至少要有 2 个成员");gd.members.splice(+i,1);renderGMem()});
+$("#gAdd").onclick=()=>{if(!gd)return;if(gd.members.length>=8)return toast("最多 8 个成员");const used=new Set(gd.members.map(m=>m.color));gd.members.push({id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL.find(c=>!used.has(c))||GCOL[gd.members.length%8]});renderGMem()};
+$("#gpCancel").onclick=()=>{gd=null;closeAll()};
+$("#gpOk").onclick=()=>{if(!gd)return;
+  const names=gd.members.map(m=>(m.name||"").trim());if(names.some(n=>!n))return toast("每个成员都要有昵称，这样你才分得清谁在说话");
+  if(new Set(names).size!==names.length)return toast("昵称不能重复");if(names.includes("我"))return toast("昵称不能叫「我」");
+  gd.members.forEach((m,i)=>{m.name=names[i];m.temp=(m.temp===""||m.temp==null)?"":String(m.temp)});
+  const rounds=Math.min(50,Math.max(1,parseInt($("#gRoundsS").value)||1)),title=($("#gpName").value.trim()||"群聊").slice(0,24),g={topic:$("#gTopic").value.trim(),rounds,order:$("#gOrder").value,auto:$("#gAuto").checked,members:gd.members};
+  if(gdChat){gdChat.grp=g;gdChat.title=title;save();renderTop();renderDrawer()}
+  else{const c=blankChat();c.title=title;c.grp=g;c.ctx=40;S.chats.unshift(c);S.cur=c.id;save();render();toast("群聊已创建，在下面发一句话，让他们开始聊")}
+  gd=null;closeAll()};
+$("#gRounds").oninput=()=>{const c=chat();if(!c||!c.grp)return;const v=Math.min(50,Math.max(1,parseInt($("#gRounds").value)||1));c.grp.rounds=v;save()};
+$("#gpGo").onclick=()=>{const c=chat();if(!c||!c.grp)return;if(busy){stop();return}groupRun(c,c.grp.rounds||1)};
+$("#gSet").onclick=()=>{const c=chat();if(c&&c.grp){if(busy)return toast("先停止再改设置");openGrp(c)}};
+
 /* ---------- 深度思考 + 费用统计 ---------- */
 const KU="pai_usage_v1";
 const PRICE0={flash:{hit:0.003,miss:0.15,out:0.6},pro:{hit:0.022,miss:0.66,out:1.98},peak:2,fx:7.2};
@@ -918,7 +1015,7 @@ function renderUse(){
   $("#usTotal").textContent=money(tot)+(P.fx?"  ≈ ¥"+(tot*P.fx).toFixed(tot*P.fx>=10?1:3):"");
   $("#usSub").textContent=`${cnt} 次请求 · 输入 ${nfmt(ti)} · 输出 ${nfmt(to)}（含思考）`+(gt?` · Gemini 等 ${nfmt(gt)} token 未计金额`:"");
   const rows=Object.values(by).sort((a,b)=>b.$-a.$||b.c-a.c);
-  $("#usList").innerHTML=rows.length?rows.map(o=>`<div class="card2" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.n)}</b><span style="font-weight:600;flex:none">${o.$>0?money(o.$):(o.g?"—":"$0")}</span></div><div style="color:var(--sub);font-size:12.5px;line-height:1.55;margin-top:3px">${o.c} 次 · 输入 ${nfmt(o.h+o.i)}（命中缓存 ${nfmt(o.h)}）· 输出 ${nfmt(o.o)}${o.r?`（思考 ${nfmt(o.r)}）`:""}${Object.keys(o.sub).length>1||o.sub["摘要"]||o.sub["识图"]?"<br>其中："+Object.entries(o.sub).map(([k,v])=>`${k==="chat"?"聊天":k} ${money(v)}`).join("、"):""}${o.g?`<br>另有 ${nfmt(o.g)} token 来自 Gemini（不计金额）`:""}</div></div>`).join(""):'<div class="empty" style="margin:30px 0">这个时间段还没有用量记录。从这次更新之后的对话才开始统计。</div>';
+  $("#usList").innerHTML=rows.length?rows.map(o=>`<div class="card2" style="padding:12px 14px;margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o.n)}</b><span style="font-weight:600;flex:none">${o.$>0?money(o.$):(o.g?"—":"$0")}</span></div><div style="color:var(--sub);font-size:12.5px;line-height:1.55;margin-top:3px">${o.c} 次 · 输入 ${nfmt(o.h+o.i)}（命中缓存 ${nfmt(o.h)}）· 输出 ${nfmt(o.o)}${o.r?`（思考 ${nfmt(o.r)}）`:""}${Object.keys(o.sub).length>1||o.sub["摘要"]||o.sub["识图"]||Object.keys(o.sub).some(x=>x.startsWith("发言"))?"<br>其中："+Object.entries(o.sub).map(([k,v])=>`${k==="chat"?"聊天":k} ${money(v)}`).join("、"):""}${o.g?`<br>另有 ${nfmt(o.g)} token 来自 Gemini（不计金额）`:""}</div></div>`).join(""):'<div class="empty" style="margin:30px 0">这个时间段还没有用量记录。从这次更新之后的对话才开始统计。</div>';
   const peak=isPeak(Date.now());$("#usNow").textContent=`现在是 DeepSeek ${peak?"高峰时段（价格是平时的 "+(P.peak||2)+" 倍）":"非高峰时段（半价）"}。`;
   document.querySelectorAll("#sUse [data-pr]").forEach(inp=>{const ks=inp.dataset.pr.split(".");let v=P;for(const k of ks)v=v&&v[k];inp.value=v==null?"":v})}
 function renderPtable(){
@@ -961,11 +1058,11 @@ function migrateProv(){
 }
 async function ask(c,reply,extra,retried){
   const lastUser=c.msgs[c.msgs.length-2];
-  const hasImg=!!(lastUser&&lastUser.role==="user"&&lastUser.imgs&&lastUser.imgs.length);
+  const hasImg=!c.grp&&!!(lastUser&&lastUser.role==="user"&&lastUser.imgs&&lastUser.imgs.length);
   const vision=false;const canSee=hasImg&&visOK();
   if(hasImg&&!canSee&&!lastUser.imgText&&!retried){if(!confirm("还没配置「看图接口」，DeepSeek 看不到图片。只把文字发给 AI 吗？\n（要让 AI 识图：⚙︎ 设置 →「看图接口」填写，例如 Gemini）")){c.msgs=c.msgs.filter(m=>m!==reply);save();render(true);return{ok:false}}}
   const imgData=vision?(await Promise.all(lastUser.imgs.map(getImg))).filter(Boolean):[];
-  const k=cfg(vision);
+  const k=c.grp?grpCfg(c,reply):cfg(vision);
   if(!k.key){toast("请先在设置里填写 API Key");return{ok:false}}
   const url=k.base.replace(/\/+$/,"")+"/chat/completions";
   if(!/^https:\/\//i.test(url)){toast("接口地址必须以 https:// 开头");return{ok:false}}
@@ -973,14 +1070,14 @@ async function ask(c,reply,extra,retried){
   if(hasImg&&canSee&&!lastUser.imgText){reply.status="🔍 正在识别图片…";render(true);try{lastUser.imgText=await extractImg(lastUser,c);save()}catch(e){busy=false;ctrl=null;setSendUI();reply.status="";reply.err=true;reply.text=e.name==="AbortError"?"":(e.message==="Failed to fetch"||e.message==="Load failed"?"识图失败：网络连接不上识图接口":"识图失败："+e.message);if(e.name==="AbortError"){c.msgs=c.msgs.filter(x=>x!==reply)}c.updated=Date.now();save();render(true);return{ok:e.name==="AbortError"}}reply.status="";}
   const useWeb=!vision&&webOn(c)&&isDS(k);
   if(webOn(c)&&!useWeb&&!retried)toast(vision?"带图提问不联网":"联网目前只支持 DeepSeek 接口，这次未联网");
-  const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:buildMsgs(c,vision,imgData,extra),stream:true};
+  const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:(c.grp?buildGroupMsgs(c,reply,extra):buildMsgs(c,vision,imgData,extra)),stream:true};
   const thinkOn=thinkOnFor(c)&&isDS(k);
   if(thinkOnFor(c)&&!thinkOn&&!retried)toast("深度思考目前只支持 DeepSeek 接口，这次未启用");
   if(isDS(k)){if(thinkOn){if(/^deepseek-(chat|reasoner|v4-flash)$/i.test(body.model))body.model="deepseek-flash";body.thinking={type:"enabled"};body.reasoning_effort="high"}else body.thinking={type:"disabled"};body.stream_options={include_usage:true}}
   if(useWeb)body.tools=[{type:"deepseek_web_search",name:"deepseek_web_search"},{type:"deepseek_read_url",name:"deepseek_read_url"}];
   const srcs=[];let blockMsg="";
   if(vision&&body.messages.length>11){const sy=body.messages.filter(m=>m.role==="system"),rest=body.messages.filter(m=>m.role!=="system");body.messages=[...sy,...rest.slice(-10)]}
-  if(!/reasoner|r1|o1|o3/i.test(k.model)){const t=(c.temp!==""&&c.temp!=null)?+c.temp:+G.temp,tp=(c.topp!==""&&c.topp!=null)?+c.topp:+G.topp;body.temperature=Math.min(2,Math.max(0,isNaN(t)?0.3:t));body.top_p=Math.min(1,Math.max(0.1,isNaN(tp)?0.8:tp))}
+  if(!/reasoner|r1|o1|o3/i.test(k.model)){const mm=c.grp?(c.grp.members.find(x=>x.id===reply.from)||{}):{},t=(mm.temp!==""&&mm.temp!=null&&!isNaN(+mm.temp))?+mm.temp:((c.temp!==""&&c.temp!=null)?+c.temp:+G.temp),tp=(c.topp!==""&&c.topp!=null)?+c.topp:+G.topp;body.temperature=Math.min(2,Math.max(0,isNaN(t)?0.3:t));body.top_p=Math.min(1,Math.max(0.1,isNaN(tp)?0.8:tp))}
   try{
     const chain=[body.model];if(isGem(k)){const ok=(G.okModel||{})[k.id];if(ok&&ok!==body.model){chain.length=0;chain.push(ok,body.model)}}if(isGem(k))for(const m of ["gemini-3.5-flash","gemini-flash-latest","gemini-3.5-flash-lite","gemini-3-flash-preview","gemini-2.5-flash"])if(!chain.includes(m))chain.push(m);
     let r=null,lastErr=null;
@@ -1005,14 +1102,14 @@ async function ask(c,reply,extra,retried){
           const rc=dl&&dl.reasoning_content;if(rc&&rsn.length<30000){rsn+=rc;if(!acc&&!reply.status){reply.status="💭 深度思考中…";lastRowUpdate(reply)}}
           const ev=ch&&ch.server_tool_event;if(ev&&ev.status==="call_started"&&!acc){reply.text="";reply.searching=true}
           if(d){if(reply.status)reply.status="";acc+=d;reply.text=acc;reply.searching=false;lastRowUpdate(reply)}}catch{}}}
-    reply.status="";if(uu)recUsage(c,"chat",k,body.model,uu);if(rsn.trim())reply.reasoning=rsn;else delete reply.reasoning;
+    reply.status="";if(uu)recUsage(c,c.grp?("发言·"+(reply.fromName||"")):"chat",k,body.model,uu);if(rsn.trim())reply.reasoning=rsn;else delete reply.reasoning;
     if(!acc.trim())throw new Error(blockMsg||"AI 没有返回内容，请检查模型名和余额");
     reply.text=takeMem(c,reply,acc);delete reply.err;if(srcs.length)reply.srcs=srcs.slice(0,8);
     const fx=c.autoFix==="on"||(c.autoFix!=="off"&&G.autoFix!==false);return{ok:true,word:fx?hit(c,reply.text):""};
   }catch(e){
     if(e.name==="AbortError"){reply.text=hideMem(reply.text);if(!reply.text.trim()){c.msgs=c.msgs.filter(m=>m!==reply)}return{ok:true,aborted:true}}
     reply.err=true;reply.text=((e.message==="Failed to fetch"||e.message==="Load failed")?"网络连接失败：检查网络、接口地址，或这个接口是否允许浏览器直接访问":e.message);return{ok:false};
-  }finally{busy=false;ctrl=null;c.updated=Date.now();save();setSendUI();render(true);if(G.streamMode==="final"&&reply.text&&!reply.err)alignReply(reply)}
+  }finally{busy=!!grpRun;ctrl=null;c.updated=Date.now();save();setSendUI();render(true);if(G.streamMode==="final"&&reply.text&&!reply.err)alignReply(reply)}
 }
 /* 发出请求；若回复里出现跳出角色的套话/禁用词，自动带纠偏提醒重发一次 */
 async function run(c,reply,extra){
@@ -1021,8 +1118,8 @@ async function run0(c,reply,extra){
   const r=await ask(c,reply,extra,false);
   if(r.ok&&!r.aborted&&r.word&&reply.text){toast(`检测到「${r.word}」，已自动纠偏重发一次`,2600);reply.text="";busy=true;render(true);busy=false;const r2=await ask(c,reply,fixExtra(r.word,extra),true);if(r2.ok&&r2.word&&reply.text)toast(`重发后仍出现「${r2.word}」，已保留这一版（只重发一次）`,3200)}
 }
-function setSendUI(){const b=$("#bSend");b.textContent=busy?"停止":"发送";b.classList.toggle("stop",busy)}
-function stop(){ctrl&&ctrl.abort()}
+function setSendUI(){const b=$("#bSend");b.textContent=busy?"停止":"发送";b.classList.toggle("stop",busy);const g=$("#gpGo");if(g)g.textContent=busy?"⏹ 停止":"▶ 继续聊"}
+function stop(){if(grpRun)grpStop=true;ctrl&&ctrl.abort()}
 async function send(){
   if(busy)return;const text=ta.value.trim();if(!text&&!pending.length&&!pendingF.length)return;
   const ids=pending.map(p=>p.id),fl=pendingF.map(f=>({name:f.name,text:f.text,size:f.size}));ta.value="";grow();pending=[];pendingF=[];renderPrev();
@@ -1033,15 +1130,16 @@ async function sendText(text,ids,files){
   const m={id:uid(),role:"user",text,imgs:ids,files:files||[],ts:Date.now()};
   c.msgs.push(m);
   if(c.msgs.length===1&&c.title==="新窗口"&&text)c.title=text.replace(/\s+/g," ").slice(0,16);
+  if(c.grp){c.updated=Date.now();save();render();if(c.grp.auto!==false)await groupRun(c,c.grp.rounds||1);return}
   const reply={id:uid(),role:"assistant",text:"",ts:Date.now()};c.msgs.push(reply);save();busy=true;render();busy=false;
   await run(c,reply);
 }
 async function regen(){
   const c=chat();if(!c||busy)return;const i=c.msgs.length-1;if(c.msgs[i].role!=="assistant")return;
-  const reply={id:uid(),role:"assistant",text:"",ts:Date.now()};c.msgs[i]=reply;busy=true;render();busy=false;await run(c,reply);
+  const old=c.msgs[i],reply={id:uid(),role:"assistant",text:"",ts:Date.now()};if(old.from){reply.from=old.from;reply.fromName=old.fromName;reply.color=old.color}c.msgs[i]=reply;busy=true;render();busy=false;await run(c,reply);
 }
 async function resendWith(id,extra){
-  const c=chat();if(!c||busy)return;const i=c.msgs.findIndex(m=>m.id===id);
+  const c=chat();if(!c||busy)return;if(c.grp)return toast("群聊里请用「重新生成」");const i=c.msgs.findIndex(m=>m.id===id);
   if(i<1||c.msgs[i-1].role!=="user")return toast("找不到对应的提问");
   const after=c.msgs.length-1-i;if(after>0&&!confirm(`这条之后还有 ${after} 条消息，会一起删掉。继续？`))return;
   c.msgs.slice(i+1).forEach(m=>(m.imgs||[]).forEach(delImg));
@@ -1075,7 +1173,7 @@ $("#pvEd").onclick=async e=>{
   if(pm!==undefined){const x=dP[+pm];if(!x.key)return toast("先填好这个接口的 API Key");const out=e.target.parentNode.querySelector("[data-pmout]");out.textContent="查询中…";
     try{const names=pickGemModels(await gemModels(x));out.innerHTML=names.length?names.slice(0,24).map(n=>`<button class="chip" data-pset="${esc(n)}" data-pi="${pm}">${esc(n)}</button>`).join(""):"没有查到可用的 Gemini 模型"}catch(er){out.textContent="查询失败："+er.message}return}
   const i=e.target.dataset.pdel;if(i===undefined)return;if(dP.length<=1)return toast("至少保留一个接口");if(!confirm(`删除接口「${dP[+i].name||"未命名"}」？`))return;dP.splice(+i,1);keepSel();renderPv();refreshSums()};
-$("#pvAdd").onchange=e=>{const t=e.target.value;e.target.value="";if(!t)return;const pre={deepseek:["DeepSeek","https://api.deepseek.com","deepseek-chat"],gemini:["Gemini","https://generativelanguage.googleapis.com/v1beta","gemini-2.5-flash"],custom:["自定义","https://",""]}[t];dP.push({id:"p"+Math.random().toString(36).slice(2,8),name:pre[0],base:pre[1],model:pre[2],key:""});keepSel();renderPv();const d=document.querySelectorAll("#pvEd .pv");if(d.length)d[d.length-1].open=true;refreshSums()};
+$("#pvAdd").onchange=e=>{const t=e.target.value;e.target.value="";if(!t)return;const pre={deepseek:["DeepSeek","https://api.deepseek.com","deepseek-chat"],gemini:["Gemini","https://generativelanguage.googleapis.com/v1beta","gemini-2.5-flash"],openai:["OpenAI","https://api.openai.com/v1",""],custom:["自定义","https://",""]}[t];dP.push({id:"p"+Math.random().toString(36).slice(2,8),name:pre[0],base:pre[1],model:pre[2],key:""});keepSel();renderPv();const d=document.querySelectorAll("#pvEd .pv");if(d.length)d[d.length-1].open=true;refreshSums()};
 ["uPersona","uRemind","uCtx","uTemp"].forEach(id=>$("#"+id).addEventListener("input",refreshSums));$("#uMainP").onchange=$("#uVisP").onchange=refreshSums;
 function renderTpEd(){$("#tpEd").innerHTML=G.groups.map((g,gi)=>`<div style="margin-bottom:14px"><div class="tp"><input data-gn="${gi}" value="${esc(g.name)}" style="font-weight:600"><button class="btn" data-gd="${gi}">删组</button></div>${g.items.map((t,ii)=>`<div class="tp"><input data-gi="${gi}" data-ii="${ii}" value="${esc(t)}"><button class="btn" data-di="${gi}:${ii}">删</button></div>`).join("")}<button class="btn" data-ga="${gi}" style="width:100%">＋ 添加提示词</button></div>`).join("")}
 $("#tpEd").oninput=e=>{const d=e.target.dataset;if(d.gn!==undefined)G.groups[+d.gn].name=e.target.value;else if(d.gi!==undefined)G.groups[+d.gi].items[+d.ii]=e.target.value};
