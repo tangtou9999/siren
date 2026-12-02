@@ -813,6 +813,9 @@ function gemConv(msgs){const sys=[],cs=[];
   const o={contents:cs};if(sys.join("").trim())o.systemInstruction={parts:[{text:sys.join("\n\n")}]};return o}
 function gemBody(msgs,temp,topp,maxTok,model){const o=gemConv(msgs);o.generationConfig={};if(/gemini-2\.5-flash/i.test(model||""))o.generationConfig.thinkingConfig={thinkingBudget:0};if(temp!=null)o.generationConfig.temperature=temp;if(topp!=null)o.generationConfig.topP=topp;if(maxTok)o.generationConfig.maxOutputTokens=maxTok;return o}
 function gemUrl(model,stream){return "https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+(stream?":streamGenerateContent?alt=sse":":generateContent")}
+async function gemModels(k){const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{headers:{"x-goog-api-key":k.key},referrerPolicy:"no-referrer",credentials:"omit"});if(!r.ok)throw new Error("查询失败 "+r.status);const j=await r.json();return(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>String(m.name||"").replace(/^models\//,"")).filter(Boolean)}
+function pickGemModels(names){const bad=/(image|tts|audio|live|embed|omni|transcribe|customtools|robotics|computer|research|nano|banana|gemma|lyria|antigravity|argon|carbon|hydrogen|neon|clip)/i;const ver=n=>{const m=/gemini-(\d+(?:\.\d+)?)/.exec(n);return m?parseFloat(m[1]):0};
+  const c=names.filter(n=>/^gemini-/.test(n)&&!bad.test(n));const g=n=>/flash-lite/.test(n)?2:/flash/.test(n)?1:3;return c.sort((a,b)=>g(a)-g(b)||ver(b)-ver(a))}
 function gemText(j){const c=j&&j.candidates&&j.candidates[0];const ps=c&&c.content&&c.content.parts;return ps?ps.map(x=>x.thought?"":(x.text||"")).join(""):""}
 function gemBlock(j){const b=j&&j.promptFeedback&&j.promptFeedback.blockReason;if(b)return "Google 拒绝了这次请求（"+b+"）。换个说法，或调整人设后再试";const c=j&&j.candidates&&j.candidates[0];if(c&&c.finishReason&&/SAFETY|PROHIBITED|BLOCK/i.test(c.finishReason))return "Google 的安全过滤拦住了这条回复（"+c.finishReason+"）";return ""}
 const IMGPROMPT="你是识图助手，只负责把图片内容转写成文字，交给另一个 AI 阅读。\n聊天截图：按从上到下的顺序逐条转写，每条写清发送方（右侧气泡=「我」，左侧=「对方」）、时间戳、表情/图片/语音/引用等，保留原文，不要改写、不要评论、不要给建议。\n其他图片：详细描述画面，并转写图中全部文字。\n只输出提取结果。";
@@ -822,20 +825,26 @@ async function extractImg(m){
   const msgs=[{role:"user",content:[{type:"text",text:txt},...imgs.map(d=>({type:"image_url",image_url:{url:d}}))]}];
   const ac=new AbortController();ctrl.signal.addEventListener("abort",()=>ac.abort());
   if(isGem(k)){
-    const chain=[];const ok=(G.okModel||{})[k.id];if(ok)chain.push(ok);for(const x of [k.model,"gemini-2.5-flash","gemini-flash-latest","gemini-3-flash-preview","gemini-2.5-flash-lite"])if(x&&!chain.includes(x))chain.push(x);
-    let last=null;
-    for(let i=0;i<chain.length;i++){
-      const tc=new AbortController(),ab=()=>tc.abort();ac.signal.addEventListener("abort",ab);let tmo=false;const tm=i<chain.length-1?setTimeout(()=>{tmo=true;tc.abort()},12000):0;
-      try{
-        const r=await fetch(gemUrl(chain[i],false),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k.key},body:JSON.stringify(gemBody(msgs,0.2,null,4000,chain[i])),signal:tc.signal,referrerPolicy:"no-referrer",credentials:"omit"});
-        if(!r.ok){let t="";try{t=(await r.text()).slice(0,200)}catch{}last=new Error(`${r.status}：${t}`);if(i<chain.length-1&&[404,429,500,502,503,504].includes(r.status))continue;throw last}
-        const j=await r.json(),out=gemText(j).trim();if(!out){last=new Error(gemBlock(j)||"没有识别出内容");if(i<chain.length-1)continue;throw last}
-        if((G.okModel||{})[k.id]!==chain[i]){G.okModel=Object.assign({},G.okModel,{[k.id]:chain[i]});saveG()}
-        return out;
-      }catch(e){if(e.name==="AbortError"&&!tmo)throw e;last=e;if(i<chain.length-1)continue;throw e}
-      finally{clearTimeout(tm);ac.signal.removeEventListener("abort",ab)}
-    }
-    throw last||new Error("识图失败");
+    const tried=[],errs=[];
+    const runChain=async(chain)=>{
+      for(let i=0;i<chain.length;i++){
+        tried.push(chain[i]);
+        const tc=new AbortController(),ab=()=>tc.abort();ac.signal.addEventListener("abort",ab);let tmo=false;const tm=i<chain.length-1?setTimeout(()=>{tmo=true;tc.abort()},20000):0;
+        try{
+          const r=await fetch(gemUrl(chain[i],false),{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k.key},body:JSON.stringify(gemBody(msgs,0.2,null,4000,chain[i])),signal:tc.signal,referrerPolicy:"no-referrer",credentials:"omit"});
+          if(!r.ok){let t="";try{t=(await r.text()).slice(0,160).replace(/\s+/g," ")}catch{}errs.push(`${chain[i]} → ${r.status}`);if([400,401,403].includes(r.status)&&!/model/i.test(t))throw new Error(`${r.status}：${t}`);continue}
+          const j=await r.json(),out=gemText(j).trim();if(!out){errs.push(`${chain[i]} → ${gemBlock(j)||"空结果"}`);continue}
+          if((G.okModel||{})[k.id]!==chain[i]){G.okModel=Object.assign({},G.okModel,{[k.id]:chain[i]});saveG()}
+          return out;
+        }catch(e){if(e.name==="AbortError"&&!tmo)throw e;if(e.name==="AbortError"){errs.push(`${chain[i]} → 太慢`);continue}if(/^\d{3}：/.test(e.message))throw e;errs.push(`${chain[i]} → 网络失败`);continue}
+        finally{clearTimeout(tm);ac.signal.removeEventListener("abort",ab)}
+      }
+      return null};
+    const chain=[];const ok=(G.okModel||{})[k.id];if(ok)chain.push(ok);for(const x of [k.model,"gemini-3.5-flash","gemini-flash-latest","gemini-3.5-flash-lite","gemini-3-flash-preview","gemini-2.5-flash"])if(x&&!chain.includes(x))chain.push(x);
+    let out=await runChain(chain);
+    if(!out){try{const names=await gemModels(k);const more=pickGemModels(names).filter(x=>!tried.includes(x)).slice(0,4);if(more.length)out=await runChain(more)}catch(e){if(e.name==="AbortError")throw e}}
+    if(out)return out;
+    throw new Error("这个 Key 现在没有可用的识图模型。试过："+errs.join("；")+"。可到设置→接口管理→Gemini，点「查看这个 Key 能用的模型」手动选一个。")
   }
   const r=await fetch(k.base.replace(/\/+$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+k.key},body:JSON.stringify({model:k.model,messages:msgs,stream:false,temperature:0.2}),signal:ac.signal,referrerPolicy:"no-referrer",credentials:"omit"});
   if(!r.ok){let t="";try{t=(await r.text()).slice(0,200)}catch{}throw new Error(`${r.status}：${t}`)}
@@ -873,7 +882,7 @@ async function ask(c,reply,extra,retried){
   if(vision&&body.messages.length>11){const sy=body.messages.filter(m=>m.role==="system"),rest=body.messages.filter(m=>m.role!=="system");body.messages=[...sy,...rest.slice(-10)]}
   if(!/reasoner|r1|o1|o3/i.test(k.model)){const t=(c.temp!==""&&c.temp!=null)?+c.temp:+G.temp,tp=(c.topp!==""&&c.topp!=null)?+c.topp:+G.topp;body.temperature=Math.min(2,Math.max(0,isNaN(t)?0.3:t));body.top_p=Math.min(1,Math.max(0.1,isNaN(tp)?0.8:tp))}
   try{
-    const chain=[body.model];if(isGem(k)){const ok=(G.okModel||{})[k.id];if(ok&&ok!==body.model){chain.length=0;chain.push(ok,body.model)}}if(isGem(k))for(const m of ["gemini-2.5-flash","gemini-flash-latest","gemini-3-flash-preview","gemini-2.5-flash-lite"])if(!chain.includes(m))chain.push(m);
+    const chain=[body.model];if(isGem(k)){const ok=(G.okModel||{})[k.id];if(ok&&ok!==body.model){chain.length=0;chain.push(ok,body.model)}}if(isGem(k))for(const m of ["gemini-3.5-flash","gemini-flash-latest","gemini-3.5-flash-lite","gemini-3-flash-preview","gemini-2.5-flash"])if(!chain.includes(m))chain.push(m);
     let r=null,lastErr=null;
     for(let mi=0;mi<chain.length;mi++){
       body.model=chain[mi];lastErr=null;
@@ -946,7 +955,7 @@ function renderPv(){const open=new Set([...document.querySelectorAll("#pvEd .pv[
   <div class="f"><label>接口地址</label><input data-pi="${i}" data-pf="base" value="${esc(x.base)}" autocapitalize="off" autocorrect="off"></div>
   <div class="f"><label>API Key</label><input data-pi="${i}" data-pf="key" type="password" value="${esc(x.key)}" placeholder="${x.key?"":"sk-…"}" autocapitalize="off" autocorrect="off"><div class="h">只保存在这台设备的浏览器里。</div></div>
   <div class="f"><label>模型名</label><input data-pi="${i}" data-pf="model" value="${esc(x.model)}" autocapitalize="off" autocorrect="off"></div>
-  <button class="btn dan" data-pdel="${i}" style="width:100%">删除这个接口</button></div></details>`).join("")}
+  ${/googleapis/i.test(x.base)?`<button class="btn" data-pmodels="${i}" style="width:100%;margin-bottom:10px">查看这个 Key 能用的模型</button><div class="chips" data-pmout="${i}" style="margin-bottom:12px"></div>`:""}<button class="btn dan" data-pdel="${i}" style="width:100%">删除这个接口</button></div></details>`).join("")}
 function keepSel(){const m=$("#uMainP").value,v=$("#uVisP").value;optsP($("#uMainP"),false,m);optsP($("#uVisP"),true,v)}
 function refreshSums(){const g=id=>$("#"+id);const m=dP.find(x=>x.id===$("#uMainP").value),v=dP.find(x=>x.id===$("#uVisP").value);
   g("sumApi").textContent=dP.length+" 个接口 · "+dP.filter(x=>x.key).length+" 个已填 Key";
@@ -957,7 +966,12 @@ function refreshSums(){const g=id=>$("#"+id);const m=dP.find(x=>x.id===$("#uMain
   g("sumLk").textContent=(pinPlain!==null?"应用锁已开":"应用锁未开")}
 function loadSetUI(){dP=(G.providers||[]).map(x=>({id:x.id,name:x.name,base:x.base,model:x.model,key:keyOf(x.id)}));optsP($("#uMainP"),false,G.mainP);optsP($("#uVisP"),true,G.visP);renderPv();$("#uWeb").checked=!!G.web;$("#uSumAuto").checked=G.sumAuto!==false;$("#uSumStep").value=G.sumStep||20;$("#uSumMax").value=G.sumMax||1500;$("#uWebModel").value=G.webModel||"deepseek-flash";$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt();refreshSums()}
 $("#pvEd").oninput=e=>{const t=e.target,i=t.dataset.pi;if(i===undefined)return;dP[+i][t.dataset.pf]=t.value;if(t.dataset.pf==="name"||t.dataset.pf==="key")keepSel();const sm=t.closest(".pv").querySelector("summary");sm.querySelector("b").textContent=dP[+i].name||"未命名";sm.querySelector("small").textContent=dP[+i].model||"";refreshSums()};
-$("#pvEd").onclick=e=>{const i=e.target.dataset.pdel;if(i===undefined)return;if(dP.length<=1)return toast("至少保留一个接口");if(!confirm(`删除接口「${dP[+i].name||"未命名"}」？`))return;dP.splice(+i,1);keepSel();renderPv();refreshSums()};
+$("#pvEd").onclick=async e=>{
+  const pm=e.target.dataset.pmodels,ps=e.target.dataset.pset;
+  if(ps!==undefined){const i=e.target.dataset.pi;dP[+i].model=ps;const box=e.target.closest(".pv");box.querySelector('input[data-pf="model"]').value=ps;box.querySelector("summary small").textContent=ps;toast("已选 "+ps);return}
+  if(pm!==undefined){const x=dP[+pm];if(!x.key)return toast("先填好这个接口的 API Key");const out=e.target.parentNode.querySelector("[data-pmout]");out.textContent="查询中…";
+    try{const names=pickGemModels(await gemModels(x));out.innerHTML=names.length?names.slice(0,24).map(n=>`<button class="chip" data-pset="${esc(n)}" data-pi="${pm}">${esc(n)}</button>`).join(""):"没有查到可用的 Gemini 模型"}catch(er){out.textContent="查询失败："+er.message}return}
+  const i=e.target.dataset.pdel;if(i===undefined)return;if(dP.length<=1)return toast("至少保留一个接口");if(!confirm(`删除接口「${dP[+i].name||"未命名"}」？`))return;dP.splice(+i,1);keepSel();renderPv();refreshSums()};
 $("#pvAdd").onchange=e=>{const t=e.target.value;e.target.value="";if(!t)return;const pre={deepseek:["DeepSeek","https://api.deepseek.com","deepseek-chat"],gemini:["Gemini","https://generativelanguage.googleapis.com/v1beta","gemini-2.5-flash"],custom:["自定义","https://",""]}[t];dP.push({id:"p"+Math.random().toString(36).slice(2,8),name:pre[0],base:pre[1],model:pre[2],key:""});keepSel();renderPv();const d=document.querySelectorAll("#pvEd .pv");if(d.length)d[d.length-1].open=true;refreshSums()};
 ["uPersona","uRemind","uCtx","uTemp"].forEach(id=>$("#"+id).addEventListener("input",refreshSums));$("#uMainP").onchange=$("#uVisP").onchange=refreshSums;
 function renderTpEd(){$("#tpEd").innerHTML=G.groups.map((g,gi)=>`<div style="margin-bottom:14px"><div class="tp"><input data-gn="${gi}" value="${esc(g.name)}" style="font-weight:600"><button class="btn" data-gd="${gi}">删组</button></div>${g.items.map((t,ii)=>`<div class="tp"><input data-gi="${gi}" data-ii="${ii}" value="${esc(t)}"><button class="btn" data-di="${gi}:${ii}">删</button></div>`).join("")}<button class="btn" data-ga="${gi}" style="width:100%">＋ 添加提示词</button></div>`).join("")}
