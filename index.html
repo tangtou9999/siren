@@ -376,7 +376,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
   <div class="sh"><button id="gpCancel" class="btn">取消</button><span id="gTitle">新建群聊</span><button id="gpOk" class="btn pri">完成</button></div>
   <div class="sb">
     <div class="card2">
-      <div class="f"><label>群的类型（建好后不能改，想换类型就新建一个群）</label><select id="gMode"><option value="normal">👥 普通群（点名谁，谁回复）</option><option value="debate">💬 讨论 / 辩论群</option><option value="pipeline">🔗 流水线群（一个接一个干活）</option><option value="panel">⚖️ 评审团群（各自独立打分，最后汇总）</option></select><div class="h" id="gModeH"></div></div>
+      <div class="f"><label>群的玩法（随时可以在「群设置」里切换，成员和聊天记录都保留）</label><select id="gMode"><option value="normal">👥 普通群（点名谁，谁回复）</option><option value="debate">💬 讨论 / 辩论群</option><option value="pipeline">🔗 流水线群（一个接一个干活）</option><option value="panel">⚖️ 评审团群（各自独立打分，最后汇总）</option></select><div class="h" id="gModeH"></div></div>
       <div class="f"><label>群名</label><input id="gpName" placeholder="例如：法庭辩论 / 项目评审会"></div>
       <div class="f"><label>群里在聊什么（场景、背景，可选）</label><textarea id="gTopic" style="min-height:90px" placeholder="例如：一起评审我的「越南语学习短视频」项目，能不能做到月入 1 万。每个人从自己的立场出发。"></textarea></div>
     </div>
@@ -1009,12 +1009,12 @@ async function panelLoop(c,g,task){
     if(r.ok){r.reply.tag="📦 结论";c.updated=Date.now();save()}}}
 function openGrp(c){
   gdChat=c;gd=c?JSON.parse(JSON.stringify({mode:c.grp.mode||"debate",maxRetry:c.grp.maxRetry>=0?c.grp.maxRetry:2,title:c.title,topic:c.grp.topic||"",rounds:c.grp.rounds||1,order:c.grp.order||"fixed",auto:c.grp.auto!==false,members:c.grp.members})):{mode:"normal",maxRetry:2,title:"",topic:"",rounds:1,order:"fixed",auto:true,members:[{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[0]},{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[1]}]};
-  $("#gTitle").textContent=c?"群设置":"新建群聊";$("#gpName").value=gd.title;$("#gTopic").value=gd.topic;$("#gRoundsS").value=gd.rounds;$("#gOrder").value=gd.order;$("#gAuto").checked=gd.auto;$("#gMode").value=gd.mode;$("#gMode").disabled=!!c;$("#gRetry").value=gd.maxRetry;normKinds();syncGMode();renderGMem();show("#sGrp")}
+  $("#gTitle").textContent=c?"群设置":"新建群聊";$("#gpName").value=gd.title;$("#gTopic").value=gd.topic;$("#gRoundsS").value=gd.rounds;$("#gOrder").value=gd.order;$("#gAuto").checked=gd.auto;$("#gMode").value=gd.mode;$("#gMode").disabled=false;$("#gRetry").value=gd.maxRetry;normKinds();syncGMode();renderGMem();show("#sGrp")}
 const MODEH={normal:"像微信群：你点名谁谁回复（「张三，你怎么看」或「@张三」），说「所有人」「大家」就全员各回一次。没点名就没人回。大家都能看到群里的聊天记录。",debate:"成员轮流发言，每个人都能看到群里已经说出口的话，互相反驳、补充。适合：辩论、评审会、头脑风暴。",pipeline:"成员按顺序接力干活：每个人只拿到「原始任务 + 上一位的成果」，看不到别人的设定。可设「创作 / 审改 / 把关」，把关不过会打回重写。适合：文案→审查→脚本这类工作流。",panel:"每位评委只拿到你的问题，各自独立判断，互相看不到（想法最独立），最后由「汇总人」列出共识和分歧。适合：评估项目、做决策、找漏洞。"};
 function kindOpts(md){return md==="pipeline"?["work","edit","gate"]:md==="panel"?["voice","sum"]:[]}
 function normKinds(){const o=kindOpts(gd.mode);gd.members.forEach((m,i)=>{if(!o.length)delete m.kind;else if(!o.includes(m.kind))m.kind=(gd.mode==="panel"&&i===gd.members.length-1)?"sum":o[0]})}
 function syncGMode(){const md=gd.mode;$("#gModeH").textContent=MODEH[md];$("#gRoundsBox").style.display=$("#gOrderBox").style.display=md==="debate"?"":"none";$("#gRetryBox").style.display=md==="pipeline"?"":"none";$("#gTopic").placeholder=md==="pipeline"?"例如：给「越南语学习」短视频账号写内容。张三写文案，李四审改，王二做成分镜脚本。":md==="panel"?"例如：评审我的「越南语学习短视频」项目，能不能月入 1 万。请每位评委按自己的立场挑毛病。":"例如：一起评审我的「越南语学习短视频」项目，能不能做到月入 1 万。每个人从自己的立场出发。"}
-$("#gMode").onchange=()=>{if(!gd||gdChat)return;gd.mode=$("#gMode").value;gd.members.forEach(m=>delete m.kind);normKinds();syncGMode();renderGMem()};
+$("#gMode").onchange=()=>{if(!gd)return;gd.mode=$("#gMode").value;gd.members.forEach(m=>delete m.kind);normKinds();syncGMode();renderGMem()};
 function renderGMem(){
   const popts=cur=>`<option value="">跟随默认对话接口（${esc((provOf(G.mainP)||{}).name||"")}）</option>`+(G.providers||[]).map(p=>`<option value="${esc(p.id)}"${p.id===cur?" selected":""}>${esc(p.name)}${keyOf(p.id)?"":"（未填 Key）"}</option>`).join("");
   $("#gMem").innerHTML=gd.members.map((m,i)=>`<details class="pv" open data-gi="${i}"><summary><span class="dot" style="background:${m.color}"></span><b>${esc(m.name||"成员 "+(i+1))}</b><small>${esc((m.persona||"").replace(/\s+/g," ").slice(0,24))}</small></summary><div class="pvb">
