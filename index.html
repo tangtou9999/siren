@@ -278,7 +278,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .foot{background:var(--wxbar);border-top:1px solid var(--wxline)}
 .inp{align-items:center;gap:8px}
 .inp textarea{border:none;border-radius:6px;background:var(--wxin);padding:9px 10px;font-size:17px;min-height:38px}
-#ta{order:1}#bImg{order:2}#bSend{order:3}
+#bVoice{order:0}#ta,.hold{order:1}#bEmo{order:2}#bImg{order:3}#bSend{order:4}
 .send{height:34px;min-width:56px;border-radius:6px;font-size:15px;padding:0 12px}
 .swp{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.swb{min-width:46px;height:38px;border-radius:8px;border:1.5px solid var(--line);font-size:12px;color:var(--sub);padding:0 6px}.swb.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 
@@ -293,6 +293,32 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .pbd{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px}
 #bImg.on2{color:var(--accent)}
 .avrow{display:flex;justify-content:space-around;margin:6px 0 10px}.avrow small{display:block;color:var(--sub);margin-top:4px;font-size:12px}
+
+/* ===== 输入栏 1:1（取自剧本演绎） ===== */
+.foot{background:#F5F5F5;border-top:.5px solid #DCDCDC;padding:7.7px 8px calc(8px + env(safe-area-inset-bottom))}
+@media(prefers-color-scheme:dark){.foot{background:#1c1c1e;border-top-color:#38383a}}
+.foot .inp{display:flex;align-items:flex-end;gap:8px}
+.foot .inp .wi{flex:none;width:32px;height:32px;margin-bottom:4px;padding:0;color:#191919;display:flex;align-items:center;justify-content:center}
+@media(prefers-color-scheme:dark){.foot .inp .wi{color:#ececf0}}
+.foot .inp .wi svg{width:32px;height:32px;fill:currentColor;stroke:none}
+.foot .inp textarea{flex:1;min-width:0;min-height:40px;max-height:140px;border:.5px solid #EAEAEA;border-radius:8px;background:#fff;padding:8.5px 12px;font-size:17px;line-height:22px;caret-color:#07c160;box-sizing:border-box}
+@media(prefers-color-scheme:dark){.foot .inp textarea{background:#2c2c2e;border-color:#38383a}}
+.foot .inp textarea:placeholder-shown:not(:focus){text-align:center;font-size:14px;line-height:22px}
+.foot .inp textarea::placeholder{color:rgba(0,0,0,.2)}.foot .inp textarea:focus::placeholder{opacity:0}
+.hold{flex:1;min-width:0;height:40px;border-radius:8px;background:#fff;border:.5px solid #EAEAEA;font-size:16px;font-weight:600;color:#191919;touch-action:none;user-select:none;-webkit-user-select:none}
+.hold.down{background:#c9c9c9}
+.foot .inp .send{height:34px;margin-bottom:3px;border-radius:6px}
+.plusp,.emop{display:none;margin:7px -8px calc(-8px - env(safe-area-inset-bottom));padding:16px 23px calc(14px + env(safe-area-inset-bottom));background:#F7F7F7;border-top:.5px solid #DCDCDC}
+@media(prefers-color-scheme:dark){.plusp,.emop{background:#1c1c1e}}
+.plusp.show{display:grid;grid-template-columns:repeat(4,62px);justify-content:space-between;gap:16px 0}
+.pi .pic{width:62px;height:62px;border-radius:15px;background:#fff;color:#4C4C4C}
+@media(prefers-color-scheme:dark){.pi .pic{background:#2c2c2e;color:#ddd}}
+.pi small{margin-top:3px;font-size:12px;color:rgba(0,0,0,.5);line-height:14px;white-space:nowrap}
+@media(prefers-color-scheme:dark){.pi small{color:#999}}
+.pi .pic svg{width:30px;height:30px}
+.emop.show{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 0;max-height:260px;overflow-y:auto;background:#ECECEC;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+@media(prefers-color-scheme:dark){.emop.show{background:#161617}}
+.emop button{font-size:26px;line-height:38px;height:38px}
 </style>
 </head>
 <body>
@@ -315,10 +341,14 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
     <div class="prev" id="prev"></div>
     <div class="gbar" id="gbar"><div class="gms" id="gMs"><button data-gm="normal">💬 点名</button><button data-gm="debate">🗣 讨论</button><button data-gm="pipeline">🔗 接力</button><button data-gm="panel">⚖️ 评审</button><button data-gm="flow">🧭 管理员</button></div><div class="gact"><span id="gRL">每次聊</span><input id="gRounds" type="number" min="1" max="50" inputmode="numeric"><span id="gRU">轮</span><button class="btn" id="gpGo">▶ 继续聊</button><button class="btn" id="gMem2">👥 成员</button><button class="btn" id="gSet">⚙</button></div></div>
     <div class="inp">
-      <button class="ib" id="bImg" aria-label="添加图片或文件"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg></button>
-      <textarea id="ta" rows="1" placeholder="问点什么…"></textarea>
+      <button class="wi" id="bVoice" aria-label="语音转文字"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 29.3333C8.63616 29.3333 2.66663 23.3638 2.66663 16C2.66663 8.63619 8.63616 2.66666 16 2.66666C23.3638 2.66666 29.3333 8.63619 29.3333 16C29.3333 23.3638 23.3638 29.3333 16 29.3333ZM16 27.7333C22.4801 27.7333 27.7333 22.4801 27.7333 16C27.7333 9.51985 22.4801 4.26666 16 4.26666C9.51982 4.26666 4.26663 9.51985 4.26663 16C4.26663 22.4801 9.51982 27.7333 16 27.7333ZM19.0666 16C19.0666 18.4388 18.1015 20.7207 16.4111 22.4111L17.5424 23.5425C19.4727 21.6122 20.6666 18.9455 20.6666 16C20.6666 13.0545 19.4727 10.3878 17.5424 8.45752L16.4111 9.58889C18.1015 11.2793 19.0666 13.5612 19.0666 16ZM13.7712 19.7712C14.766 18.7764 15.3333 17.4352 15.3333 16C15.3333 14.5648 14.766 13.2235 13.7712 12.2288L14.9026 11.0974C16.1573 12.3521 16.9333 14.0854 16.9333 16C16.9333 17.9146 16.1573 19.6479 14.9026 20.9026L13.7712 19.7712ZM13.2 16C13.2 16.8836 12.8418 17.6836 12.2627 18.2627L9.99996 16L12.2627 13.7372C12.8418 14.3163 13.2 15.1163 13.2 16Z"/></svg></button>
+      <textarea id="ta" rows="1" placeholder="可按住 转文字"></textarea>
+      <button class="hold" id="holdBtn" style="display:none">按住 说话</button>
+      <button class="wi" id="bEmo" aria-label="表情"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.66669 16C2.66669 23.3638 8.63622 29.3333 16 29.3333C23.3638 29.3333 29.3334 23.3638 29.3334 16C29.3334 8.63619 23.3638 2.66666 16 2.66666C8.63622 2.66666 2.66669 8.63619 2.66669 16ZM27.7334 16C27.7334 22.4801 22.4802 27.7333 16 27.7333C9.51988 27.7333 4.26669 22.4801 4.26669 16C4.26669 9.51985 9.51988 4.26666 16 4.26666C22.4802 4.26666 27.7334 9.51985 27.7334 16ZM24 16.6667C24 21.0849 20.4183 24.6667 16 24.6667C11.5817 24.6667 8.00002 21.0849 8.00002 16.6667H24ZM22.1984 18.2667C21.4879 21.027 18.9822 23.0667 16 23.0667C13.0179 23.0667 10.5121 21.027 9.80165 18.2667H22.1984ZM11.3334 14C12.4379 14 13.3334 13.1046 13.3334 12C13.3334 10.8954 12.4379 9.99999 11.3334 9.99999C10.2288 9.99999 9.33335 10.8954 9.33335 12C9.33335 13.1046 10.2288 14 11.3334 14ZM22.6667 12C22.6667 13.1046 21.7713 14 20.6667 14C19.5621 14 18.6667 13.1046 18.6667 12C18.6667 10.8954 19.5621 9.99999 20.6667 9.99999C21.7713 9.99999 22.6667 10.8954 22.6667 12Z"/></svg></button>
+      <button class="wi" id="bImg" aria-label="更多功能"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.66669 16C2.66669 23.3638 8.63622 29.3333 16 29.3333C23.3638 29.3333 29.3334 23.3638 29.3334 16C29.3334 8.63619 23.3638 2.66666 16 2.66666C8.63622 2.66666 2.66669 8.63619 2.66669 16ZM27.7334 16C27.7334 22.4801 22.4802 27.7333 16 27.7333C9.51988 27.7333 4.26669 22.4801 4.26669 16C4.26669 9.51985 9.51988 4.26666 16 4.26666C22.4802 4.26666 27.7334 9.51985 27.7334 16ZM22.6667 15.2V16.8H16.8V22.6667H15.2V16.8H9.33335V15.2H15.2V9.33332H16.8V15.2H22.6667Z"/></svg></button>
       <button class="send" id="bSend">发送</button>
     </div>
+    <div class="emop" id="emoPanel"></div>
     <div class="plusp" id="plusPanel"></div>
     <div class="rail closed" id="rail"><div class="rtools" id="rtools">
       <button class="rb" id="bNew" aria-label="记事本"><svg viewBox="0 0 24 24" class="ic"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg></button>
@@ -1239,11 +1269,27 @@ $("#mAvUp").onclick=()=>avPick("me");$("#mAvClr").onclick=()=>{if(G.myAv)setAv("
 function plusItems(){const items=[{id:"#fileAny",t:"图片 / 文件",svg:'<svg viewBox="0 0 24 24" class="ic"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>'}];
   document.querySelectorAll("#rtools .rb").forEach(b=>{const sv=b.querySelector("svg");items.push({id:"#"+b.id,t:b.getAttribute("aria-label")||"",svg:sv?sv.outerHTML:"",tg:b.id==="bThink"||b.id==="bWeb",on:b.classList.contains("on"),bd:b.id==="bMem"?((document.getElementById("mBd")||{}).textContent||""):""})});return items}
 function renderPlus(){$("#plusPanel").innerHTML=plusItems().map(x=>`<button class="pi${x.on?" on":""}" data-pi="${x.id}" data-tg="${x.tg?1:0}"><span class="pic">${x.svg}${x.bd?`<i class="pbd">${esc(x.bd)}</i>`:""}</span><small>${esc(x.t)}${x.tg?(x.on?"（开）":"（关）"):""}</small></button>`).join("")}
-function plusToggle(open){const p=$("#plusPanel");const o=open===undefined?!p.classList.contains("show"):open;if(o)renderPlus();p.classList.toggle("show",o);$("#bImg").classList.toggle("on2",o)}
-$("#bImg").onclick=()=>plusToggle();
 $("#plusPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pi]");if(!b)return;const t=document.querySelector(b.dataset.pi);if(!t)return;if(b.dataset.tg==="1"){t.click();setTimeout(renderPlus,60);return}plusToggle(false);t.click()});
 $("#ta").addEventListener("focus",()=>plusToggle(false));
 $("#msgs").addEventListener("click",()=>plusToggle(false));
+const VOICE_SVG=`<svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 29.3333C8.63616 29.3333 2.66663 23.3638 2.66663 16C2.66663 8.63619 8.63616 2.66666 16 2.66666C23.3638 2.66666 29.3333 8.63619 29.3333 16C29.3333 23.3638 23.3638 29.3333 16 29.3333ZM16 27.7333C22.4801 27.7333 27.7333 22.4801 27.7333 16C27.7333 9.51985 22.4801 4.26666 16 4.26666C9.51982 4.26666 4.26663 9.51985 4.26663 16C4.26663 22.4801 9.51982 27.7333 16 27.7333ZM19.0666 16C19.0666 18.4388 18.1015 20.7207 16.4111 22.4111L17.5424 23.5425C19.4727 21.6122 20.6666 18.9455 20.6666 16C20.6666 13.0545 19.4727 10.3878 17.5424 8.45752L16.4111 9.58889C18.1015 11.2793 19.0666 13.5612 19.0666 16ZM13.7712 19.7712C14.766 18.7764 15.3333 17.4352 15.3333 16C15.3333 14.5648 14.766 13.2235 13.7712 12.2288L14.9026 11.0974C16.1573 12.3521 16.9333 14.0854 16.9333 16C16.9333 17.9146 16.1573 19.6479 14.9026 20.9026L13.7712 19.7712ZM13.2 16C13.2 16.8836 12.8418 17.6836 12.2627 18.2627L9.99996 16L12.2627 13.7372C12.8418 14.3163 13.2 15.1163 13.2 16Z"/></svg>`,EMO_SVG=`<svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.66669 16C2.66669 23.3638 8.63622 29.3333 16 29.3333C23.3638 29.3333 29.3334 23.3638 29.3334 16C29.3334 8.63619 23.3638 2.66666 16 2.66666C8.63622 2.66666 2.66669 8.63619 2.66669 16ZM27.7334 16C27.7334 22.4801 22.4802 27.7333 16 27.7333C9.51988 27.7333 4.26669 22.4801 4.26669 16C4.26669 9.51985 9.51988 4.26666 16 4.26666C22.4802 4.26666 27.7334 9.51985 27.7334 16ZM24 16.6667C24 21.0849 20.4183 24.6667 16 24.6667C11.5817 24.6667 8.00002 21.0849 8.00002 16.6667H24ZM22.1984 18.2667C21.4879 21.027 18.9822 23.0667 16 23.0667C13.0179 23.0667 10.5121 21.027 9.80165 18.2667H22.1984ZM11.3334 14C12.4379 14 13.3334 13.1046 13.3334 12C13.3334 10.8954 12.4379 9.99999 11.3334 9.99999C10.2288 9.99999 9.33335 10.8954 9.33335 12C9.33335 13.1046 10.2288 14 11.3334 14ZM22.6667 12C22.6667 13.1046 21.7713 14 20.6667 14C19.5621 14 18.6667 13.1046 18.6667 12C18.6667 10.8954 19.5621 9.99999 20.6667 9.99999C21.7713 9.99999 22.6667 10.8954 22.6667 12Z"/></svg>`,KB_SVG=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM12 20.8C16.8601 20.8 20.8 16.8601 20.8 12C20.8 7.13989 16.8601 3.2 12 3.2C7.13989 3.2 3.2 7.13989 3.2 12C3.2 16.8601 7.13989 20.8 12 20.8ZM8.5 8H6.5V10H8.5V8ZM9.5 8H11.5V10H9.5V8ZM14.5 8H12.5V10H14.5V8ZM15.5 8H17.5V10H15.5V8ZM8.5 11H6.5V13H8.5V11ZM9.5 11H11.5V13H9.5V11ZM15 17V15H9V17H15ZM12.5 11H14.5V13H12.5V11ZM17.5 11H15.5V13H17.5V11Z"/></svg>`;
+/* ---------- 微信输入栏：语音 / 表情 / ＋ ---------- */
+const EMO="😀😃😄😁😆😅😂🤣😊😇🙂😉😍🥰😘😗😋😛😜🤪🤔🤨😐😑😶🙄😏😣😥😮🤐😯😪😫😴😌😎🤓😒😓😔😕🙃🤑😲🙁😖😞😟😤😢😭😦😧😨😩🤯😬😰😱🥵🥶😳🤪😵😡😠🤬😷🤒🤕🤢🤮🤧😇🥳🥺🤠🤡🤥🤫🤭🧐👍👎👌✌️🤞🤟🤘🤙👈👉👆👇✋🖐👏🙌🤝🙏💪❤️🧡💛💚💙💜🖤💔💕💞💓💗💖🔥✨⭐🌟💯🎉🎊🎁🌹🍀☕🍺🍻🍎🍉🍜🍚🎂🌙☀️⚡🌈".match(/\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*/gu)||[];
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,talkOn=false;
+function barPanel(p){const pl=$("#plusPanel"),em=$("#emoPanel");const sp=p==="plus",se=p==="emo";if(sp)renderPlus();pl.classList.toggle("show",sp);em.classList.toggle("show",se);$("#bEmo").classList.toggle("kb",se);$("#bEmo").innerHTML=se?KB_SVG:EMO_SVG;if((sp||se)&&document.activeElement===ta)ta.blur()}
+function plusToggle(open){const sp=$("#plusPanel").classList.contains("show");barPanel((open===undefined?!sp:open)?"plus":null)}
+$("#bImg").onclick=()=>plusToggle();
+$("#bEmo").onclick=()=>barPanel($("#emoPanel").classList.contains("show")?null:"emo");
+$("#emoPanel").innerHTML=EMO.map(x=>`<button type="button" data-em="${x}">${x}</button>`).join("");
+$("#emoPanel").addEventListener("click",e=>{const b=e.target.closest("[data-em]");if(!b)return;const s=ta.selectionStart??ta.value.length,t=ta.selectionEnd??s;ta.value=ta.value.slice(0,s)+b.dataset.em+ta.value.slice(t);ta.selectionStart=ta.selectionEnd=s+b.dataset.em.length;grow()});
+function talkMode(on){talkOn=on;$("#holdBtn").style.display=on?"":"none";ta.style.display=on?"none":"";$("#bVoice").innerHTML=on?KB_SVG:VOICE_SVG;if(on)barPanel(null)}
+$("#bVoice").onclick=()=>{if(!SR)return toast("这个浏览器不支持语音转文字。可以用键盘上的 🎤 听写代替",3600);talkMode(!talkOn)};
+(function(){const h=$("#holdBtn");let txt="";
+  const start=e=>{e.preventDefault();if(!SR||rec)return;try{rec=new SR();rec.lang="zh-CN";rec.interimResults=true;rec.continuous=true;txt="";h.classList.add("down");h.textContent="松开 结束";
+    rec.onresult=ev=>{txt="";for(const r of ev.results)txt+=r[0].transcript};rec.onerror=ev=>{toast(ev.error==="not-allowed"?"没有麦克风权限，请在浏览器设置里允许":"语音识别失败："+ev.error,3000)};
+    rec.onend=()=>{rec=null;h.classList.remove("down");h.textContent="按住 说话";if(txt.trim()){ta.value=(ta.value+txt).trim();talkMode(false);grow();ta.focus()}};rec.start()}catch(er){rec=null;toast("语音启动失败")}};
+  const end=()=>{if(rec)try{rec.stop()}catch{}};
+  h.addEventListener("pointerdown",start);h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);h.addEventListener("contextmenu",e=>e.preventDefault())})();
 function openGrp(c){
   gdChat=c;gd=c?JSON.parse(JSON.stringify({mode:c.grp.mode||"debate",maxRetry:c.grp.maxRetry>=0?c.grp.maxRetry:2,title:c.title,topic:c.grp.topic||"",rounds:c.grp.rounds||1,order:c.grp.order||"fixed",auto:c.grp.auto!==false,members:c.grp.members})):{mode:"flow",maxRetry:2,title:"",topic:"",rounds:1,order:"fixed",auto:true,members:[{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[0]},{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[1]}]};
   $("#gTitle").textContent=c?"群设置":"新建群聊";$("#gpName").value=gd.title;$("#gTopic").value=gd.topic;$("#gRoundsS").value=gd.rounds;$("#gOrder").value=gd.order;$("#gAuto").checked=gd.auto;$("#gMode").value=gd.mode;$("#gMode").disabled=false;$("#gRetry").value=gd.maxRetry;normKinds();syncGMode();renderGMem();show("#sGrp")}
