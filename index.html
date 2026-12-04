@@ -319,6 +319,10 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .emop.show{display:grid;grid-template-columns:repeat(8,1fr);gap:6px 0;max-height:260px;overflow-y:auto;background:#ECECEC;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
 @media(prefers-color-scheme:dark){.emop.show{background:#161617}}
 .emop button{font-size:26px;line-height:38px;height:38px}
+
+.it .av.dv{width:44px;height:44px;margin-right:12px;font-size:19px;cursor:pointer}
+.gav{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px;background:#d4d4d4;border-radius:6px}
+.gav i{font-style:normal;font-size:12px;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:2px;background-size:cover;background-position:center}
 </style>
 </head>
 <body>
@@ -685,7 +689,7 @@ function cbox(lang,code){
 function md(t){t=hideMem(t);const parts=String(t).split("```");let o="";parts.forEach((p,i)=>{if(i%2===1){const nl=p.indexOf("\n");let lang="",code=p;if(nl>=0&&nl<24&&/^[\w+#.-]*$/.test(p.slice(0,nl).trim())){lang=p.slice(0,nl).trim();code=p.slice(nl+1)}o+=cbox(lang,code.replace(/\n$/,""))}else{let s=esc(p);if(i>0)s=s.replace(/^\n+/,"");if(i<parts.length-1)s=s.replace(/\n+$/,"");s=s.replace(/`([^`\n]+)`/g,'<code class="ic" data-ic>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6}\s+(.+)$/gm,"<b>$1</b>");s=s.split(/(<code class="ic" data-ic>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:x.replace(/https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s<>，。；、）)】」])+/g,u=>`<span class="ic" data-ic>${u}</span>`)).join("");o+=s}});return o}
 
 /* ---------- 渲染 ---------- */
-function renderTop(){try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg&&cg.grp&&document.activeElement!==$("#gRounds"))$("#gRounds").value=cg.grp.rounds||1;if(cg&&cg.grp){const md=cg.grp.mode||"debate",dm=md==="debate";document.querySelectorAll("#gMs button").forEach(b=>b.classList.toggle("on",b.dataset.gm===md));$("#gRL").style.display=$("#gRounds").style.display=$("#gRU").style.display=dm?"":"none";$("#gpGo").style.display=(md==="normal")?"none":"";$("#gpGo").textContent=busy?"■ 停止":(dm?"▶ 继续聊":md==="flow"?"▶ 重新规划":"▶ 重新跑一遍")}}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}${c.grp?"（"+c.grp.members.length+"）":""}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
+function renderTop(){try{syncTalk()}catch{}try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg&&cg.grp&&document.activeElement!==$("#gRounds"))$("#gRounds").value=cg.grp.rounds||1;if(cg&&cg.grp){const md=cg.grp.mode||"debate",dm=md==="debate";document.querySelectorAll("#gMs button").forEach(b=>b.classList.toggle("on",b.dataset.gm===md));$("#gRL").style.display=$("#gRounds").style.display=$("#gRU").style.display=dm?"":"none";$("#gpGo").style.display=(md==="normal")?"none":"";$("#gpGo").textContent=busy?"■ 停止":(dm?"▶ 继续聊":md==="flow"?"▶ 重新规划":"▶ 重新跑一遍")}}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}${c.grp?"（"+c.grp.members.length+"）":""}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
 function msgHTML(m){
   if(m.plan)return planHTML(m);
   const isMe=m.role==="user";
@@ -733,9 +737,12 @@ function newChat(t){const c=blankChat();if(t)applyTpl(c,t);S.chats.unshift(c);S.
 function openChat(id){if(busy){toast("AI 正在回复，先停止或等它回完");return}S.cur=id;selMode=false;picked.clear();save();render();syncSel();closeAll();setTimeout(()=>maybeSummarize(chat()),800)}
 function sorted(){return [...S.chats].sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated))}
 const IC_PIN='<svg viewBox="0 0 24 24" class="ic"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3z"/><path d="M12 14.5V21"/></svg>',IC_EDIT='<svg viewBox="0 0 24 24" class="ic"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',IC_DEL='<svg viewBox="0 0 24 24" class="ic"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7"/><path d="M10.5 11v5M13.5 11v5"/></svg>';
+function chatAv(c){
+  if(c.grp){return `<div class="av dv gav">${c.grp.members.slice(0,4).map(m=>`<i data-avimg="${esc(m.avImg||"")}" style="background:${m.color}">${esc(m.name.slice(0,1))}</i>`).join("")}</div>`}
+  return `<div class="av dv" data-avimg="${esc(c.avImg||"")}" style="background:${GCOL[[...String(c.id)].reduce((a,x)=>a+x.charCodeAt(0),0)%GCOL.length]}">${esc(String(c.title||"A").slice(0,1))}</div>`}
 function renderDrawer(){
   const q=$("#q").value.trim().toLowerCase(),dl=$("#dl");
-  if(!q){dl.innerHTML=sorted().map(c=>{const l=c.msgs[c.msgs.length-1];return `<div class="it ${c.id===S.cur?"cur":""}" data-open="${c.id}"><div class="t"><b>${esc(c.title)}</b><small>${l?esc(l.text.replace(/\s+/g," ").slice(0,40)||"[图片]"):"空窗口"}</small></div><button class="x ${c.pinned?"on":""}" data-pin="${c.id}" aria-label="置顶">${IC_PIN}</button><button class="x" data-ren="${c.id}" aria-label="重命名">${IC_EDIT}</button><button class="x del" data-del="${c.id}" aria-label="删除">${IC_DEL}</button></div>`}).join("")||'<div class="empty" style="margin-top:40px">还没有窗口</div>';return}
+  if(!q){setTimeout(()=>fillAvs(dl),0);dl.innerHTML=sorted().map(c=>{const l=c.msgs[c.msgs.length-1];return `<div class="it ${c.id===S.cur?"cur":""}" data-open="${c.id}">${chatAv(c)}<div class="t"><b>${esc(c.title)}</b><small>${l?esc(l.text.replace(/\s+/g," ").slice(0,40)||"[图片]"):"空窗口"}</small></div><button class="x ${c.pinned?"on":""}" data-pin="${c.id}" aria-label="置顶">${IC_PIN}</button><button class="x" data-ren="${c.id}" aria-label="重命名">${IC_EDIT}</button><button class="x del" data-del="${c.id}" aria-label="删除">${IC_DEL}</button></div>`}).join("")||'<div class="empty" style="margin-top:40px">还没有窗口</div>';return}
   const hits=[];for(const c of sorted()){if(c.title.toLowerCase().includes(q))hits.push({c,m:null});for(const m of c.msgs){if(m.text&&m.text.toLowerCase().includes(q))hits.push({c,m})}if(hits.length>150)break}
   const mark=(t)=>{const i=t.toLowerCase().indexOf(q);if(i<0)return esc(t.slice(0,60));const a=Math.max(0,i-14);return esc(t.slice(a,i))+"<mark>"+esc(t.slice(i,i+q.length))+"</mark>"+esc(t.slice(i+q.length,i+q.length+46))};
   dl.innerHTML=hits.length?hits.map(h=>`<button class="hit" data-hc="${h.c.id}" data-hm="${h.m?h.m.id:""}"><small>${esc(h.c.title)}${h.m?" · "+(h.m.role==="user"?"我":"AI")+" · "+fmt(h.m.ts):""}</small>${h.m?mark(h.m.text):mark(h.c.title)}</button>`).join(""):'<div class="empty" style="margin-top:40px">没有找到</div>'}
@@ -1282,12 +1289,23 @@ $("#bImg").onclick=()=>plusToggle();
 $("#bEmo").onclick=()=>barPanel($("#emoPanel").classList.contains("show")?null:"emo");
 $("#emoPanel").innerHTML=EMO.map(x=>`<button type="button" data-em="${x}">${x}</button>`).join("");
 $("#emoPanel").addEventListener("click",e=>{const b=e.target.closest("[data-em]");if(!b)return;const s=ta.selectionStart??ta.value.length,t=ta.selectionEnd??s;ta.value=ta.value.slice(0,s)+b.dataset.em+ta.value.slice(t);ta.selectionStart=ta.selectionEnd=s+b.dataset.em.length;grow()});
-function talkMode(on){talkOn=on;$("#holdBtn").style.display=on?"":"none";ta.style.display=on?"none":"";$("#bVoice").innerHTML=on?KB_SVG:VOICE_SVG;if(on)barPanel(null)}
+function talkUI(on){talkOn=on;$("#holdBtn").style.display=on?"":"none";ta.style.display=on?"none":"";$("#bVoice").innerHTML=on?KB_SVG:VOICE_SVG;if(on)barPanel(null)}
+function talkMode(on){const c=chat();if(c){c.talk=!!on;save()}talkUI(on)}
+function syncTalk(){const c=chat(),on=!!(c&&c.talk&&SR);if(on!==talkOn)talkUI(on)}
 $("#bVoice").onclick=()=>{if(!SR)return toast("这个浏览器不支持语音转文字。可以用键盘上的 🎤 听写代替",3600);talkMode(!talkOn)};
-(function(){const h=$("#holdBtn");let txt="";
-  const start=e=>{e.preventDefault();if(!SR||rec)return;try{rec=new SR();rec.lang="zh-CN";rec.interimResults=true;rec.continuous=true;txt="";h.classList.add("down");h.textContent="松开 结束";
-    rec.onresult=ev=>{txt="";for(const r of ev.results)txt+=r[0].transcript};rec.onerror=ev=>{toast(ev.error==="not-allowed"?"没有麦克风权限，请在浏览器设置里允许":"语音识别失败："+ev.error,3000)};
-    rec.onend=()=>{rec=null;h.classList.remove("down");h.textContent="按住 说话";if(txt.trim()){ta.value=(ta.value+txt).trim();talkMode(false);grow();ta.focus()}};rec.start()}catch(er){rec=null;toast("语音启动失败")}};
+(function(){const h=$("#holdBtn");let txt="",err="";
+  const reset=()=>{h.classList.remove("down");h.textContent="按住 说话"};
+  const start=e=>{e.preventDefault();if(!SR)return;if(busy)return toast("AI 正在回复，先停止或等它回完");
+    if(rec){try{rec.abort()}catch{}rec=null}
+    txt="";err="";const r=new SR();rec=r;r.lang="zh-CN";r.interimResults=true;r.continuous=true;h.classList.add("down");h.textContent="松开 发送";
+    r.onresult=ev=>{txt="";for(const x of ev.results)txt+=x[0].transcript};
+    r.onerror=ev=>{err=ev.error||"error"};
+    r.onend=()=>{if(rec===r)rec=null;reset();const t=txt.trim();
+      if(t){ta.value=(ta.value+" "+t).trim();grow();send()}
+      else if(err==="not-allowed"||err==="service-not-allowed")toast("没有麦克风或语音识别权限，请在 设置→Safari/网站 里允许",3600);
+      else if(err&&err!=="aborted"&&err!=="no-speech")toast("语音识别出错（"+err+"），再按住说一次",3000);
+      else toast("没听清，再按住说一次",1800)};
+    try{r.start()}catch(er){rec=null;reset();toast("语音没启动，再按一次试试")}};
   const end=()=>{if(rec)try{rec.stop()}catch{}};
   h.addEventListener("pointerdown",start);h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);h.addEventListener("contextmenu",e=>e.preventDefault())})();
 function openGrp(c){
