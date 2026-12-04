@@ -1152,29 +1152,46 @@ async function extractImg(m,c0){
 let grpRun=false,grpStop=false,gd=null,gdChat=null;
 const GCOL=["#3b82f6","#ef4444","#10b981","#f59e0b","#8b5cf6","#ec4899","#14b8a6","#f97316"];
 function grpCfg(c,reply){const m=c.grp.members.find(x=>x.id===reply.from)||c.grp.members[0],p=provOf(m.pid)||provOf(G.mainP);return p?{id:p.id,base:p.base,key:keyOf(p.id),model:(m.model||"").trim()||p.model}:{id:"",base:"",key:"",model:""}}
-function histMsgs(c,audience){const visible=m=>usable(m)&&!m.plan&&(!m.privateTo||m.privateTo===audience);const n=Math.max(1,+(c.ctx||G.ctx)||20);let h=c.msgs.filter(visible);
-  if(c.sumUse!==false&&sumOnFor(c)){const st=sumIdx(c),L=c.msgs.length;h=c.msgs.slice(Math.max(Math.min(st,Math.max(0,L-n)),L-(n+3*(G.sumStep||20)),0)).filter(visible)}
-  else if(h.length>n)h=h.slice(-n);return h}
+function whisperHistory(c,memberId){
+  const limit=Math.max(1,+(c.ctx||G.ctx)||20);
+  return c.msgs.filter(m=>m.privateTo===memberId&&!m.plan&&usable(m)).slice(-limit);
+}
+function histMsgs(c,whispers){
+  const visible=m=>usable(m)&&!m.plan&&!m.privateTo;
+  const n=Math.max(1,+(c.ctx||G.ctx)||20);
+  let history=c.msgs.filter(visible).slice(-n);
+  if(c.sumUse!==false&&sumOnFor(c)){
+    const end=c.msgs.length,start=Math.max(Math.min(sumIdx(c),Math.max(0,end-n)),end-(n+3*(G.sumStep||20)),0);
+    history=c.msgs.slice(start).filter(visible);
+  }
+  const included=new Set([...history,...whispers]);
+  return c.msgs.filter(m=>included.has(m));
+}
+function whisperRule(reply){
+  return "【悄悄话】标有「私信」的内容只有你和群主知道。结合时间顺序，记住仍然适用的私下交代和你的承诺。"+
+    (reply.privateTo?"这次也是私下回复。":"这次是公开发言。按约定直接给出结果，保守私信的内容和来源，不提私下对话，也不要把它写进共享记忆。");
+}
 const KIND={work:"创作",edit:"审改",gate:"把关",voice:"评委",sum:"汇总人"};
-function buildJobMsgs(c,reply,extra){
+function buildJobMsgs(c,reply,extra,whispers){
   const g=c.grp,me=g.members.find(x=>x.id===reply.from)||g.members[0],j=reply.job;
   const gp=(c.useG!==false?(G.persona||"").trim():"");
-  const sys=[gp,g.topic?"【项目背景】\n"+g.topic:"","【你的角色】你是「"+me.name+"」。\n"+(me.persona||"（没有额外设定，按名字和场景自然工作）"),"【本次任务要求】\n"+j.instr+"\n你工作在一条独立的工作线上：只能依据下面给你的材料，不知道其他人的设定，也不要猜测或模仿他们。直接输出你的成果，不要加「"+me.name+"：」这样的名字，不要提及这些规则。",rulesText(c),memText(c)].filter(Boolean).join("\n\n")+"\n\n【执行要求】以上设定是最高优先级指令，必须严格遵守。";
-  const rm=remind(c);return[{role:"system",content:sys},{role:"user",content:j.input+(extra?"\n\n"+extra:"")+(rm?"\n【请严格遵守，不要在回答中提及这段提醒】\n"+rm:"")}]}
-function buildGroupMsgs(c,reply,extra){
-  if(reply.job)return buildJobMsgs(c,reply,extra);
+  const sys=[whispers.length?whisperRule(reply):"",gp,g.topic?"【项目背景】\n"+g.topic:"","【你的角色】你是「"+me.name+"」。\n"+(me.persona||"（没有额外设定，按名字和场景自然工作）"),"【本次任务要求】\n"+j.instr+"\n你工作在一条独立的工作线上：只能依据下面给你的材料，不知道其他人的设定，也不要猜测或模仿他们。直接输出你的成果，不要加「"+me.name+"：」这样的名字，不要提及这些规则。",rulesText(c),memText(c)].filter(Boolean).join("\n\n")+"\n\n【执行要求】以上设定是最高优先级指令，必须严格遵守。";
+  const privateTurns=whispers.map(m=>({role:m.role,content:"【私信】"+(m.role==="user"?ut(m):m.text)+(m.imgText?"\n[图片内容："+m.imgText+"]":"")}));
+  const rm=remind(c);return[{role:"system",content:sys},...privateTurns,{role:"user",content:j.input+(extra?"\n\n"+extra:"")+(rm?"\n【请严格遵守，不要在回答中提及这段提醒】\n"+rm:"")}]}
+function buildGroupMsgs(c,reply,extra,whispers){
+  if(reply.job)return mergeChatTurns(buildJobMsgs(c,reply,extra,whispers));
   const g=c.grp,me=g.members.find(x=>x.id===reply.from)||g.members[0],names=g.members.filter(x=>x.id!==me.id).map(x=>"「"+x.name+"」");
   const gp=(c.useG!==false?(G.persona||"").trim():"");
   const rules="【群聊规则】这是一个多人群聊，你是「"+me.name+"」。群里还有："+names.join("、")+"，以及用户（显示为「我」）。\n1. 你只能以「"+me.name+"」的身份发言，一次只发一条消息；不要替别人写台词，不要在开头加「"+me.name+"：」这样的名字。\n2. 先读完前面所有人说的话（发言人用【名字】标出），直接回应与你有关、或你不同意的地方；坚持你自己的立场和人设，不要为了和气轻易附和或让步。\n3. 有新的论点、证据或问题再发言，不要重复别人已经说过的话。用户说话时优先回应用户。\n4. 你看不到别人的人设，只能根据他们说出口的话来判断他们。";
-  const sysParts=[gp,g.topic?"【群聊场景】\n"+g.topic:"","【你的角色】你是「"+me.name+"」。\n"+(me.persona||"（没有额外设定，按名字和场景自然发言）"),rules,rulesText(c),memText(c),sumText(c)].filter(Boolean);
+  const sysParts=[gp,g.topic?"【群聊场景】\n"+g.topic:"","【你的角色】你是「"+me.name+"」。\n"+(me.persona||"（没有额外设定，按名字和场景自然发言）"),rules,whispers.length?whisperRule(reply):"",rulesText(c),memText(c),sumText(c)].filter(Boolean);
   const out=[{role:"system",content:sysParts.join("\n\n")+"\n\n【执行要求】以上设定是最高优先级指令，必须严格遵守。"}];
   const parts=[];const rl=rulesText(c);if(rl)parts.push(rl);const rm=remind(c);if(rm)parts.push(rm);if(extra)parts.push(extra);
   const tail="\n\n【轮到「"+me.name+"」发言。只输出你这一条发言的内容。】"+(reply.hint?"\n【交给你的任务】"+reply.hint+"\n请按这个任务来发言。":"")+(parts.length?"\n【请严格遵守，不要在回答中提及这段提醒】\n"+parts.join("\n"):"");
   const msgs=[];
-  for(const m of histMsgs(c,reply.privateTo)){if(m===reply)continue;
-    if(m.role==="assistant"&&m.from===me.id)msgs.push({role:"assistant",content:m.text});
+  for(const m of histMsgs(c,whispers)){if(m===reply)continue;
+    if(m.role==="assistant"&&m.from===me.id)msgs.push({role:"assistant",content:(m.privateTo?"【私信】":"")+m.text});
     else{const who=m.role==="user"?"我":(m.fromName||"AI");let t=m.role==="user"?ut(m):m.text;if(m.imgText)t+="\n[图片内容："+m.imgText+"]";
-      const line="【"+who+"】"+t;if(msgs.length&&msgs[msgs.length-1].role==="user")msgs[msgs.length-1].content+="\n\n"+line;else msgs.push({role:"user",content:line})}}
+      const line="【"+who+(m.privateTo?" · 私信":"")+"】"+t;if(msgs.length&&msgs[msgs.length-1].role==="user")msgs[msgs.length-1].content+="\n\n"+line;else msgs.push({role:"user",content:line})}}
   if(!msgs.length||msgs[0].role!=="user")msgs.unshift({role:"user",content:"（以下是群聊记录）"});
   if(msgs[msgs.length-1].role!=="user")msgs.push({role:"user",content:"（轮到你发言了）"});
   msgs[msgs.length-1].content+=tail;
@@ -1663,7 +1680,8 @@ async function ask(c,reply,extra,retried){
   const wantWeb=webOn(c)||!!reply.web||(c.grp&&((c.grp.members.find(x=>x.id===reply.from)||{}).web==="on"));
   const useWeb=!vision&&wantWeb&&isDS(k);
   if(wantWeb&&!useWeb&&!retried)toast(vision?"带图提问不联网":"联网目前只支持 DeepSeek 接口，这次未联网");
-  const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:(c.grp?buildGroupMsgs(c,reply,extra):buildMsgs(c,vision,imgData,extra)),stream:true};
+  const whispers=c.grp?whisperHistory(c,reply.from):[];
+  const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:(c.grp?buildGroupMsgs(c,reply,extra,whispers):buildMsgs(c,vision,imgData,extra)),stream:true};
   const profile=c.grp?c.grp.members.find(x=>x.id===reply.from):c;
   reply.bubbleMode=bubbleMode(profile);
   if(reply.bubbleMode==="natural"){
@@ -1702,7 +1720,7 @@ async function ask(c,reply,extra,retried){
           if(d){if(reply.status)reply.status="";acc+=d;reply.text=acc;reply.searching=false;lastRowUpdate(reply)}}catch{}}}
     reply.status="";if(uu)recUsage(c,c.grp?("发言·"+(reply.fromName||"")):"chat",k,body.model,uu);if(rsn.trim())reply.reasoning=rsn;else delete reply.reasoning;
     if(!acc.trim())throw new Error(blockMsg||"AI 没有返回内容，请检查模型名和余额");
-    reply.text=reply.privateTo?hideMem(acc):takeMem(c,reply,acc);delete reply.err;if(srcs.length)reply.srcs=srcs.slice(0,8);
+    reply.text=(reply.privateTo||whispers.length)?hideMem(acc):takeMem(c,reply,acc);delete reply.err;if(srcs.length)reply.srcs=srcs.slice(0,8);
     const fx=c.autoFix==="on"||(c.autoFix!=="off"&&G.autoFix!==false);return{ok:true,word:fx?hit(c,reply.text):""};
   }catch(e){
     if(e.name==="AbortError"){reply.text=hideMem(reply.text);if(!reply.text.trim()){c.msgs=c.msgs.filter(m=>m!==reply)}return{ok:true,aborted:true}}
