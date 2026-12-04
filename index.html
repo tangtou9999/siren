@@ -740,6 +740,10 @@ function replyBubbleHTML(m){
   return splitReply(hideMem(m.text),m.id)
     .map(t=>`<div class="bub">${md(t)}</div>`).join("");
 }
+function groupMessageTools(m){
+  const id=esc(m.id);
+  return `<button data-edit-msg="${id}">编辑</button><button data-delete-msg="${id}">删除</button>`;
+}
 function msgHTML(m){
   if(m.plan)return planHTML(m);
   if(m.err&&!chat().grp){
@@ -755,7 +759,7 @@ function msgHTML(m){
   const fl=(m.files&&m.files.length)?`<div class="fl">${m.files.map(f=>`<div class="fchip">📎 <span>${esc(f.name)}</span><small>${fsz(f.size)}</small></div>`).join("")}</div>`:"";
   const last=chat().msgs[chat().msgs.length-1]===m;
   const memL=chat().mem||[];const mc=(m.mem||[]).map(id=>memL.find(x=>x.id===id)).filter(Boolean).map(x=>`<div class="memcard" data-mc="1">🧠 <b>已存入本窗口记忆</b>（点开查看 / 编辑）<br>${esc(x.text.replace(/\s+/g," ").slice(0,60))}${x.text.length>60?"…":""}</div>`).join("");
-  const meta=`<div class="meta"><span>${fmt(m.ts)}</span><button data-cp="${m.id}">复制</button><button data-sn="${m.id}">存记事本</button><button data-more="${m.id}">⋯</button>${!isMe&&last&&!busy?`<button data-regen="${m.id}">↻ 重新生成</button>`:""}${!isMe&&!busy&&!m.from?`<button data-rr="${m.id}">↻＋提醒</button>`:""}</div>`;
+  const meta=`<div class="meta"><span>${fmt(m.ts)}</span>${chat().grp?groupMessageTools(m):""}<button data-cp="${m.id}">复制</button><button data-sn="${m.id}">存记事本</button><button data-more="${m.id}">⋯</button>${!isMe&&last&&!busy?`<button data-regen="${m.id}">↻ 重新生成</button>`:""}${!isMe&&!busy&&!m.from?`<button data-rr="${m.id}">↻＋提醒</button>`:""}</div>`;
   const route=m.targetName?((m.privateTo?"隐私":"公开")+" · "+m.targetName):m.privateTo?"隐私":"";
   const gn=m.fromName?`<div class="gn" style="color:${m.color||"var(--sub)"}"><i style="background:${m.color||"#888"}">${esc(avatarName(m.fromName))}</i>${esc(m.fromName)}${m.tag?`<em style="font-style:normal;font-weight:500;font-size:11.5px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 5px">${esc(m.tag)}</em>`:""}</div>`:"";
   const cc=chat(),mb=(m.fromName&&cc.grp)?cc.grp.members.find(x=>x.id===m.from):null,av=isMe?`<div class="av me" data-avimg="${esc(G.myAv||"")}">我</div>`:(m.fromName&&cc.grp)?`<div class="av" data-av="${esc(m.from||"")}" data-avimg="${esc((mb&&mb.avImg)||"")}" style="background:${m.color||"#888"}">${esc(avatarName(m.fromName))}</div>`:`<div class="av" data-av="" data-avimg="${esc(cc.avImg||"")}" style="background:${GCOL[[...String(cc.id)].reduce((a,x)=>a+x.charCodeAt(0),0)%GCOL.length]}">${esc(avatarName(cc.title||"A"))}</div>`;
@@ -867,13 +871,20 @@ $("#sExport").onclick=()=>{
 function download(name,text,type){const a=document.createElement("a");const u=URL.createObjectURL(new Blob([text],{type:type+";charset=utf-8"}));a.href=u;a.download=name.replace(/[\\/:*?"<>|]/g,"_");document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
 
 /* ---------- 消息菜单：复制 / 修改 / 删除 / 多选 ---------- */
+function editMessage(m){
+  if(busy)return toast("AI 正在回复，等它回完再改");
+  eMode="edit";editMsg=m;
+  $("#eTitle").textContent=m.plan?"编辑管理员回复":m.role==="assistant"?"修改 AI 的回复":"修改我的消息";
+  $("#eHint").textContent=m.plan?"这里修改管理员的回复文字。要调整待执行的步骤，可以给管理员发新指令。":"保存后，后续对话会使用修改后的文字。";
+  $("#eText").value=m.plan?m.plan.say||"":m.text||"";show("#sEdit")
+}
 function openMenu(id){const c=chat(),m=c&&c.msgs.find(x=>x.id===id);if(!m||selMode)return;menuMsg=m;window.getSelection&&window.getSelection().removeAllRanges();
   $("#menuBody").innerHTML=`<button data-a="copy">复制整条</button><button data-a="mem">存入本窗口记忆</button><button data-a="note">存入记事本</button><button data-a="edit">修改内容${m.role==="assistant"?"（AI 之后会当作自己说的）":""}</button><button data-a="del" class="d">删除这一条</button><button data-a="clearN" class="d">清空最近几条…</button><button data-a="multi">多选</button><button data-a="x" style="color:var(--sub)">取消</button>`;show("#sMenu")}
-$("#menuBody").onclick=async e=>{const nt=e.target.dataset.nt;if(nt!==undefined){closeAll();doNew(+nt>=0?G.winTpls[+nt]:null);return}const a=e.target.dataset.a;if(!a)return;const m=menuMsg;closeAll();if(!m)return;
-  if(a==="mem"){const t=(m.text||"").trim();if(!t)return toast("这条没有文字");const c=chat();c.mem.push({id:uid(),text:t.slice(0,2000),ts:Date.now()});save();renderTop();toast("已存入本窗口记忆")}
-  else if(a==="note"){toast(addNote(m.text)?"已存入记事本":"这条没有文字")}
-  else if(a==="copy"){toast(await copy(m.text)?"已复制":"复制失败")}
-  else if(a==="edit"){if(busy)return toast("AI 正在回复，等它回完再改");eMode="edit";editMsg=m;$("#eTitle").textContent=m.role==="assistant"?"修改 AI 的回复":"修改我的消息";$("#eHint").textContent="保存后直接替换原文字。AI 下一次回复时，会把这段当作对话里真实发生过的内容来参考。";$("#eText").value=m.text;show("#sEdit")}
+$("#menuBody").onclick=async e=>{const nt=e.target.dataset.nt;if(nt!==undefined){closeAll();doNew(+nt>=0?G.winTpls[+nt]:null);return}const a=e.target.dataset.a;if(!a)return;const m=menuMsg;closeAll();if(!m)return;const text=m.plan?[m.plan.say,planText(m.plan)].filter(Boolean).join("\n"):m.text;
+  if(a==="mem"){const t=(text||"").trim();if(!t)return toast("这条没有文字");const c=chat();c.mem.push({id:uid(),text:t.slice(0,2000),ts:Date.now()});save();renderTop();toast("已存入本窗口记忆")}
+  else if(a==="note"){toast(addNote(text)?"已存入记事本":"这条没有文字")}
+  else if(a==="copy"){toast(await copy(text)?"已复制":"复制失败")}
+  else if(a==="edit"){editMessage(m)}
   else if(a==="del"){removeMsgs([m.id])}
   else if(a==="clearN"){clearRecent()}
   else if(a==="multi"){selMode=true;picked=new Set([m.id]);syncSel();render(true)}};
@@ -882,7 +893,7 @@ $("#eSave").onclick=()=>{
   if(eMode==="remind"){const t=$("#eText").value.trim();if(!t)return toast("先写一句提醒");const id=remindId;remindId=null;closeAll();resendWith(id,t);return}
   if(eMode==="mem"||eMode==="memNew"){const t=$("#eText").value.trim();if(!t)return toast("内容不能为空");const c=chat();if(eMode==="mem"){const x=c.mem.find(i=>i.id===memId);if(x)x.text=t.slice(0,2000)}else c.mem.push({id:uid(),text:t.slice(0,2000),ts:Date.now()});save();closeAll();render(true);openMem();return}
   if(eMode==="note"||eMode==="noteNew"){const t=$("#eText").value.trim();if(!t)return toast("内容不能为空");if(eMode==="note"){const n=N.find(x=>x.id===noteId);if(n)n.text=t.slice(0,20000)}else addNote(t);saveNotes();closeAll();renderNotes();return}
-  if(!editMsg)return;const t=$("#eText").value.trim();if(!t&&!(editMsg.imgs&&editMsg.imgs.length))return toast("内容不能为空");editMsg.text=t;delete editMsg.err;chat().updated=Date.now();save();editMsg=null;closeAll();render(true)};
+  if(!editMsg)return;const t=$("#eText").value.trim();if(!t&&!(editMsg.imgs&&editMsg.imgs.length))return toast("内容不能为空");if(editMsg.plan)editMsg.plan.say=t;else editMsg.text=t;delete editMsg.err;chat().updated=Date.now();save();editMsg=null;closeAll();render(true)};
 function openRemind(id){if(busy)return toast("AI 正在回复，先停止或等它回完");remindId=id;eMode="remind";editMsg=null;$("#eTitle").textContent="重发并追加提醒";$("#eHint").textContent="写一句提醒，比如「别提自己是AI，直接以医生口吻回答」。这条回复会被删掉并带着提醒重新生成；提醒只用这一次，不会留在聊天里。";$("#eText").value="";show("#sEdit");setTimeout(()=>$("#eText").focus(),250)}
 function removeMsgs(ids){if(busy)return toast("AI 正在回复，等它回完再删");const c=chat();if(!c)return;const s=new Set(ids);c.msgs.filter(m=>s.has(m.id)).forEach(m=>(m.imgs||[]).forEach(delImg));c.msgs=c.msgs.filter(m=>!s.has(m.id));picked.clear();selMode=false;save();syncSel();render(true)}
 function syncSel(){$("#selbar").classList.toggle("exporting",selMode==="export");$("#selbar").style.display=selMode?"flex":"none";$("#foot").style.display=selMode?"none":"block"}
@@ -899,6 +910,12 @@ box.addEventListener("click",e=>{
   const ic=e.target.closest("[data-ic]");if(ic&&!selMode){copy(ic.textContent).then(ok=>toast(ok?"已复制":"复制失败"));return}
   const av=e.target.closest("[data-av]");if(av&&!selMode){if(av.dataset.av)openMC(av.dataset.av);return}
   if(!selMode&&box.classList.contains("wx")){const bb=e.target.closest(".bub");if(bb&&!window.getSelection().toString()&&!e.target.closest("a,button")){const r=bb.closest(".row");if(r)r.classList.toggle("mt")}}
+  const edit=e.target.closest("[data-edit-msg]"),del=e.target.closest("[data-delete-msg]");
+  if(edit||del){
+    const m=chat()?.msgs.find(x=>x.id===(edit||del).closest(".row").dataset.id);
+    if(m){if(edit)editMessage(m);else if(!busy&&confirm("删除这条消息？"))removeMsgs([m.id]);else if(busy)toast("AI 正在回复，等它回完再删")}
+    return
+  }
   const pg=e.target.closest("[data-pgo]");if(pg){const c=chat(),m=c&&c.msgs.find(x=>x.id===pg.dataset.pgo);if(m&&m.plan)runPlanMsg(c,m);return}
   const pn=e.target.closest("[data-pno]");if(pn){const c=chat(),m=c&&c.msgs.find(x=>x.id===pn.dataset.pno);if(m&&m.plan&&m.plan.status==="pending"){m.plan.status="cancel";save();render(true)}return}
   const cp=e.target.closest("[data-cp]");if(cp){const c=chat(),m=c&&c.msgs.find(x=>x.id===cp.dataset.cp);if(m)copy(m.text).then(ok=>toast(ok?"已复制整条":"复制失败"));return}
@@ -1342,7 +1359,7 @@ async function planFlow(c,g,text){
 function planHTML(m){const p=m.plan,pend=p.status==="pending";
   const st=p.steps.map((s,i)=>`<div class="ps">${i+1}. <b>${{say:"回复",work:"干活",debate:"辩论",judge:"裁判",edit:"改人设"}[s.t]}</b> ${esc(s.who==="all"?"所有人":s.who.join("、"))}${s.t==="debate"?`（${s.rounds} 轮）`:""}${s.web?" 🌐联网":""}<br><small>${esc(s.task||s.topic||"")}</small></div>`).join("");
   const nmH=p.newMembers.length?`<details class="pnm"><summary>➕ ${pend?"将创建":"已创建"} ${p.newMembers.length} 个角色</summary>${p.newMembers.map(x=>`<div class="ps"><b>${esc(x.name)}</b><br><small>${esc(x.persona)}</small></div>`).join("")}</details>`:"";
-  return `<div class="row ai" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div class="av" style="background:#8e8e93;cursor:default">管</div><div class="col"><div class="gn" style="color:var(--sub)"><i style="background:#8e8e93">管</i>管理员 · 隐私</div><div class="bub plan">${p.say?`<div>${esc(p.say)}</div>`:""}${p.edited&&p.edited.length?`<div class="h">✏️ 已改人设：${esc(p.edited.join("、"))}（点头像可查看）</div>`:""}${nmH}${st?`<div class="pl">📋 流程</div>${st}`:""}${p.steps.length?`<div class="h">预计发言约 ${p.est} 次${p.over?"，超过上限，只会执行前面一部分":""}</div>`:""}${pend?`<div class="pbt"><button class="btn pri" data-pgo="${m.id}">▶ 开始执行</button><button class="btn" data-pno="${m.id}">取消</button></div><div class="h">想改？直接再说一句，比如「第二步换成王二」，我会重新出一份。</div>`:`<div class="h">${PLAN_ST[p.status]||""}${p.capped?"（达到次数上限，已停止）":""}</div>`}</div></div></div>`}
+  return `<div class="row ai" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div class="av" style="background:#8e8e93;cursor:default">管</div><div class="col"><div class="gn" style="color:var(--sub)"><i style="background:#8e8e93">管</i>管理员 · 隐私</div><div class="bub plan">${p.say?`<div>${esc(p.say)}</div>`:""}${p.edited&&p.edited.length?`<div class="h">✏️ 已改人设：${esc(p.edited.join("、"))}（点头像可查看）</div>`:""}${nmH}${st?`<div class="pl">📋 流程</div>${st}`:""}${p.steps.length?`<div class="h">预计发言约 ${p.est} 次${p.over?"，超过上限，只会执行前面一部分":""}</div>`:""}${pend?`<div class="pbt"><button class="btn pri" data-pgo="${m.id}">▶ 开始执行</button><button class="btn" data-pno="${m.id}">取消</button></div><div class="h">想改？直接再说一句，比如「第二步换成王二」，我会重新出一份。</div>`:`<div class="h">${PLAN_ST[p.status]||""}${p.capped?"（达到次数上限，已停止）":""}</div>`}</div><div class="meta">${groupMessageTools(m)}<button data-more="${esc(m.id)}">⋯</button></div></div></div>`}
 async function execPlan(c,g,pm){
   const p=pm.plan;let cn=0;
   for(const x of p.newMembers){if(g.members.length>=20)break;if(g.members.some(m=>m.name===x.name))continue;g.members.push({id:uid(),name:x.name,persona:x.persona,pid:"",model:"",temp:"",web:"",color:GCOL[g.members.length%GCOL.length]});cn++}
