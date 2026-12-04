@@ -525,8 +525,7 @@ html,body,#app{background:var(--navbg)}
     <div class="f"><textarea id="cPersona" placeholder="例如：你是我的私人医生……只对这个窗口生效"></textarea>
       <label class="chk"><input type="checkbox" id="cUseG"> 同时带上全局人设（叠加；冲突时以本窗口为准）</label></div>
 
-    <div class="r2"><div class="f"><label for="cBubbleCount">每次回复的气泡数</label><input id="cBubbleCount" type="number" min="1" max="100" inputmode="numeric" value="1"></div>
-      <div class="f"><label for="cBubbleSize">每个气泡约多少字</label><input id="cBubbleSize" type="number" min="1" max="10000" inputmode="numeric" placeholder="自动"></div></div>
+    <div class="f"><label for="cBubbleMode">回复气泡</label><select id="cBubbleMode"><option value="single">不分段 · 一个气泡</option><option value="natural">自然分段 · 气泡数随机</option></select><div class="h">自然分段会在一个意思讲完后换气泡。点「复制」可复制整条回复。</div></div>
     <div class="sub2">对话规则（和人设分开存，每次提问都带上）</div>
     <div class="r2"><div class="f"><label>字数上限（0=不限）</label><input id="rMax" type="number" min="0" inputmode="numeric"></div>
       <div class="f"><label>禁用词（逗号分隔）</label><input id="rBan" placeholder="如：总之,综上"></div></div>
@@ -713,39 +712,32 @@ function md(t){t=hideMem(t);const parts=String(t).split("```");let o="";parts.fo
 
 /* ---------- 渲染 ---------- */
 function renderTop(){try{syncTalk()}catch{}try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg?.grp)syncGroupBar(cg)}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}${c.grp?"（"+c.grp.members.length+"）":""}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
-function showBubbleSettings(prefix,profile){
-  $("#"+prefix+"Count").value=profile.bubbleCount||1;
-  $("#"+prefix+"Size").value=profile.bubbleSize||"";
+function bubbleMode(profile){
+  return profile?.bubbleMode||(profile?.bubbleCount>1?"natural":"single");
 }
-function readBubbleSettings(prefix,profile){
-  profile.bubbleCount=numOr($("#"+prefix+"Count").value,1,100)||1;
-  profile.bubbleSize=numOr($("#"+prefix+"Size").value,1,10000);
-}
-function splitReply(text,count,size){
-  if(!(count>1)||!text.trim())return [text];
-  // Keep code, inline formatting and links intact when choosing a break.
-  const paragraphs=text.includes("```")?[]:text.trim().split(/\n\s*\n/u);
-  if(paragraphs.length===count)return paragraphs;
-  const units=text.match(/```[\s\S]*?(?:```|$)|`[^`\n]*`|\*\*[^*\n]+\*\*|https?:\/\/[^\s]+|[\s\S]/gu)||[];
-  const chunks=[];let start=0;
-  const total=Math.min(count,units.length);
-  for(let left=total;left>1;left--){
-    const average=Math.ceil((units.length-start)/left);
-    const width=size&&Math.abs(size-average)<=average*0.25?Math.min(size,average):average;
-    const end=Math.min(start+width,units.length-left+1);
-    let cut=end;
-    for(let i=end;i>start+width*0.65;i--){
-      if(/[。！？；.!?;，,、\s]$/u.test(units[i-1])){cut=i;break}
+function showBubbleSettings(prefix,profile){$("#"+prefix+"Mode").value=bubbleMode(profile)}
+function readBubbleSettings(prefix,profile){profile.bubbleMode=$("#"+prefix+"Mode").value}
+function splitReply(text,id){
+  // Keep formatted material together, including blank lines inside code or a list item.
+  if(/^\s*(?:```|~~~|[-*+]\s|\d+[.)、]\s*|[一二三四五六七八九十]+[、，]|#{1,6}\s|[>|])/m.test(text))return [text];
+  const paragraphs=text.split(/\n[ \t]*\n+/);
+  const chunks=[];let current="";
+  // Message IDs are random and persistent, so streaming and reloading keep the same boundaries.
+  const seed=Array.from(String(id)).reduce((n,c)=>Math.imul(n,31)+c.charCodeAt(0)|0,0);
+  let state=seed;
+  for(const paragraph of paragraphs){
+    if(!paragraph.trim())continue;
+    state=(Math.imul(state,1664525)+1013904223)>>>0;
+    if(current&&/[。！？.!?…][”’」』）)"']*\s*$/u.test(current)&&state/4294967296<0.72){
+      chunks.push(current);current="";
     }
-    const part=units.slice(start,cut).join("");
-    if(part.trim())chunks.push(part);
-    start=cut;
+    current+=(current?"\n\n":"")+paragraph;
   }
-  const tail=units.slice(start).join("");if(tail.trim())chunks.push(tail);
+  if(current)chunks.push(current);
   return chunks.length?chunks:[text];
 }
 function replyBubbleHTML(m){
-  return splitReply(hideMem(m.text),m.bubbleCount,m.bubbleSize)
+  return splitReply(hideMem(m.text),m.id)
     .map(t=>`<div class="bub">${md(t)}</div>`).join("");
 }
 function msgHTML(m){
@@ -758,7 +750,7 @@ function msgHTML(m){
   }
   const isMe=m.role==="user";
   const imgs=(m.imgs&&m.imgs.length)?`<div class="imgs">${m.imgs.map(id=>`<img data-img="${esc(id)}" alt="图片">`).join("")}</div>`:"";
-  const multi=!isMe&&!m.err&&m.bubbleCount>1&&m.text&&!(busy&&G.streamMode==="final"&&chat().msgs.at(-1)===m);
+  const multi=!isMe&&!m.err&&bubbleMode(m)==="natural"&&m.text&&!(busy&&G.streamMode==="final"&&chat().msgs.at(-1)===m);
   const body=multi?"":m.err?esc(m.text):((busy&&!isMe&&G.streamMode==="final"&&chat().msgs[chat().msgs.length-1]===m)?"":md(m.text));
   const fl=(m.files&&m.files.length)?`<div class="fl">${m.files.map(f=>`<div class="fchip">📎 <span>${esc(f.name)}</span><small>${fsz(f.size)}</small></div>`).join("")}</div>`:"";
   const last=chat().msgs[chat().msgs.length-1]===m;
@@ -788,7 +780,7 @@ function lastRowUpdate(m){
   updT=now;
   const row=$(`.row[data-id="${m.id}"]`);if(!row){render();return}
   const box=$("#msgs"),atB=box.scrollHeight-box.scrollTop-box.clientHeight<120;
-  if(m.text&&m.bubbleCount>1)row.querySelector(".bubble-stack").innerHTML=replyBubbleHTML(m);
+  if(m.text&&bubbleMode(m)==="natural")row.querySelector(".bubble-stack").innerHTML=replyBubbleHTML(m);
   else row.querySelector(".bub").innerHTML=m.text?md(m.text):(m.status?`<span style="color:var(--sub)">${esc(m.status)}</span>`:m.searching?'<span style="color:var(--sub)">🌐 正在联网搜索…</span>':'<span class="dots"><span></span><span></span><span></span></span>');
   if(G.follow){if(atB)box.scrollTop=box.scrollHeight}
   else if(row.offsetHeight<box.clientHeight-40){if(atB)box.scrollTop=box.scrollHeight}
@@ -796,11 +788,11 @@ function lastRowUpdate(m){
 }
 
 /* ---------- 窗口管理 ---------- */
-const TPLKEYS=["persona","remind","useG","useGR","rules","autoFix","ctx","head","temp","topp","group","bubbleCount","bubbleSize"];
+const TPLKEYS=["persona","remind","useG","useGR","rules","autoFix","ctx","head","temp","topp","group","bubbleMode"];
 function defRules(){return{max:0,ban:"",first:true,out:false}}
-function blankChat(){return{id:uid(),title:"新窗口",bubbleCount:1,bubbleSize:"",persona:"",remind:"",useG:true,useGR:true,rules:defRules(),autoFix:"inherit",ctx:"",head:"",temp:"",topp:"",group:"",pinned:false,mem:[],web:"",sum:null,sumOn:"",sumUse:true,think:"",created:Date.now(),updated:Date.now(),msgs:[]}}
-function fixChat(c){const b=blankChat();for(const k of TPLKEYS)if(c[k]===undefined)c[k]=b[k];if(!c.rules)c.rules=defRules();if(!Array.isArray(c.mem))c.mem=[];if(c.web===undefined)c.web="";if(c.sum===undefined)c.sum=null;if(c.sumOn===undefined)c.sumOn="";if(c.sumUse===undefined)c.sumUse=true;if(c.think===undefined)c.think=""}
-function applyTpl(c,t){const b=blankChat();TPLKEYS.forEach(k=>{c[k]=JSON.parse(JSON.stringify(t[k]!==undefined?t[k]:b[k]))});if(c.title==="新窗口"&&t.name)c.title=t.name.slice(0,40)}
+function blankChat(){return{id:uid(),title:"新窗口",bubbleMode:"single",persona:"",remind:"",useG:true,useGR:true,rules:defRules(),autoFix:"inherit",ctx:"",head:"",temp:"",topp:"",group:"",pinned:false,mem:[],web:"",sum:null,sumOn:"",sumUse:true,think:"",created:Date.now(),updated:Date.now(),msgs:[]}}
+function fixChat(c){c.bubbleMode=bubbleMode(c);const b=blankChat();for(const k of TPLKEYS)if(c[k]===undefined)c[k]=b[k];if(!c.rules)c.rules=defRules();if(!Array.isArray(c.mem))c.mem=[];if(c.web===undefined)c.web="";if(c.sum===undefined)c.sum=null;if(c.sumOn===undefined)c.sumOn="";if(c.sumUse===undefined)c.sumUse=true;if(c.think===undefined)c.think=""}
+function applyTpl(c,t){const b=blankChat();TPLKEYS.forEach(k=>{c[k]=JSON.parse(JSON.stringify(t[k]!==undefined?t[k]:b[k]))});c.bubbleMode=bubbleMode(t);if(c.title==="新窗口"&&t.name)c.title=t.name.slice(0,40)}
 function newChat(t){const c=blankChat();if(t)applyTpl(c,t);S.chats.unshift(c);S.cur=c.id;save();return c}
 function openChat(id){if(busy){toast("AI 正在回复，先停止或等它回完");return}S.cur=id;selMode=false;picked.clear();save();render();syncSel();closeAll();setTimeout(()=>maybeSummarize(chat()),800)}
 function sorted(){return [...S.chats].sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated))}
@@ -1412,8 +1404,7 @@ function renderMC(){const c=chat();if(!c||!c.grp)return;const g=c.grp,body=$("#m
   body.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 14px"><div class="av big" data-avimg="${esc(m.avImg||"")}" style="background:${m.color}">${esc(avatarName(m.name))}</div><div style="display:flex;gap:8px"><button type="button" class="btn" id="mcAvUp">更换头像</button><button type="button" class="btn" id="mcAvClr">移除</button></div></div>
    <div class="f"><label>昵称</label><input id="mcName" maxlength="12" value="${esc(m.name)}"></div>
    <div class="f"><label>人设（身份、背景、性格、说话方式、立场）</label><textarea id="mcPersona" style="min-height:240px">${esc(m.persona)}</textarea></div>
-   <div class="r2"><div class="f"><label for="mcBubbleCount">每次回复的气泡数</label><input id="mcBubbleCount" type="number" min="1" max="100" inputmode="numeric" value="1"></div>
-      <div class="f"><label for="mcBubbleSize">每个气泡约多少字</label><input id="mcBubbleSize" type="number" min="1" max="10000" inputmode="numeric" placeholder="自动"></div></div>
+   <div class="f"><label for="mcBubbleMode">回复气泡</label><select id="mcBubbleMode"><option value="single">不分段 · 一个气泡</option><option value="natural">自然分段 · 气泡数随机</option></select><div class="h">自然分段会在一个意思讲完后换气泡。点「复制」可复制整条回复。</div></div>
    <div class="f"><label>联网搜索（仅 DeepSeek 接口可用）</label><select id="mcWeb"><option value="">关闭</option><option value="on"${m.web==="on"?" selected":""}>开启</option></select></div>
    <div class="f"><label>用哪个接口</label><select id="mcPid">${popts(m.pid)}</select></div>
    <div class="r2"><div class="f"><label>模型名（留空用默认）</label><input id="mcModel" value="${esc(m.model)}" autocapitalize="off" autocorrect="off"></div><div class="f"><label>随机度（可选）</label><input id="mcTemp" type="number" min="0" max="2" step="0.1" value="${esc(m.temp)}" inputmode="decimal"></div></div>
@@ -1657,11 +1648,9 @@ async function ask(c,reply,extra,retried){
   if(wantWeb&&!useWeb&&!retried)toast(vision?"带图提问不联网":"联网目前只支持 DeepSeek 接口，这次未联网");
   const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:(c.grp?buildGroupMsgs(c,reply,extra):buildMsgs(c,vision,imgData,extra)),stream:true};
   const profile=c.grp?c.grp.members.find(x=>x.id===reply.from):c;
-  reply.bubbleCount=Math.min(100,Math.max(1,parseInt(profile?.bubbleCount)||1));
-  reply.bubbleSize=numOr(profile?.bubbleSize,1,10000);
-  if(reply.bubbleCount>1||reply.bubbleSize){
-    const length=reply.bubbleSize?"每段约 "+reply.bubbleSize+" 字。":"";
-    body.messages[0].content+="\n【聊天气泡】用 "+reply.bubbleCount+" 段自然短讯回复，段落之间空一行。"+length+"直接写正文，不要标段号。";
+  reply.bubbleMode=bubbleMode(profile);
+  if(reply.bubbleMode==="natural"){
+    body.messages[0].content+="\n【聊天气泡】像发消息一样，自然聊完一个意思再空一行。短回复可以只有一段，不凑段数或字数。保持同一观点及其说明、引用、代码、需要复制的文案完整。";
   }
   const thinkOn=thinkOnFor(c)&&isDS(k);
   if(thinkOnFor(c)&&!thinkOn&&!retried)toast("深度思考目前只支持 DeepSeek 接口，这次未启用");
