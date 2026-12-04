@@ -243,13 +243,12 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .ptb tr.pk td{background:rgba(250,81,81,.07)}.ptb tr.op td{background:rgba(7,193,96,.08)}
 .pth{font-weight:600;margin:6px 0 2px}
 .ptn{color:var(--sub);font-size:12.5px;line-height:1.6;margin:0 0 12px}
-.gbar{display:none;flex-direction:column;gap:6px;padding:6px 12px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)}.gms{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.gms::-webkit-scrollbar{display:none}.gms button{flex:none;padding:5px 11px;border-radius:15px;background:var(--card);border:1px solid var(--line);font-size:13.5px;color:var(--text)}.gms button.on{background:var(--accent);border-color:var(--accent);color:#fff}.gact{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gbar{display:none;align-items:center;gap:8px;padding:0 4px 6px;font-size:13px;color:var(--sub)}
 .av{flex:none;width:38px;height:38px;border-radius:7px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;cursor:pointer}.av.big{width:84px;height:84px;font-size:36px;border-radius:14px;cursor:default}.mrow{display:flex;align-items:center;gap:12px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer}.mrow .mt{flex:1;min-width:0}.mrow .mt b{display:block}.mrow .mt small{display:block;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow .chev{color:var(--sub);font-size:22px}
 
 .gbar.show{display:flex}
-.gact select{max-width:12em;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
-.gbar input{width:56px;padding:5px 6px;border-radius:9px;border:1px solid var(--line);background:var(--card);text-align:center;font-size:15px}
-.gbar .btn{padding:6px 12px;font-size:13px;min-height:0}
+.gbar select{appearance:auto;height:32px;max-width:100%;min-width:0;border:0;background:transparent;color:var(--text);font:inherit;padding:4px 0}
+.gbar label{flex:none}.gbar #gTo{max-width:45%;font-weight:600}.gbar button{margin-left:auto;color:var(--accent);white-space:nowrap}
 .bub.plan{min-width:230px}.bub.plan .ps{margin:6px 0;line-height:1.5}.bub.plan small{color:var(--sub)}.bub.plan .pl{font-weight:600;margin-top:8px}.bub.plan .pbt{display:flex;gap:8px;margin:10px 0 4px}.bub.plan .pbt .btn{flex:1}.bub.plan .pnm{margin:6px 0}
 .gn{font-size:12.5px;font-weight:600;margin:0 0 3px 2px;display:flex;align-items:center;gap:6px}
 .gn i{width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-size:12px;display:flex;align-items:center;justify-content:center}
@@ -354,7 +353,11 @@ html,body,#app{background:var(--navbg)}
   </div>
   <div class="foot" id="foot">
     <div class="prev" id="prev"></div>
-    <div class="gbar" id="gbar"><div class="gms" id="gMs"><button data-gm="normal">💬 点名</button><button data-gm="debate">🗣 讨论</button><button data-gm="pipeline">🔗 接力</button><button data-gm="panel">⚖️ 评审</button><button data-gm="flow">🧭 管理员</button></div><div class="gact"><label id="gToBox">点名 <select id="gTo" aria-label="点名成员"></select></label><label id="gVisBox">可见范围 <select id="gVis"><option value="public">公开</option><option value="private">隐私</option></select></label><span id="gRL">每次聊</span><input id="gRounds" type="number" min="1" max="50" inputmode="numeric"><span id="gRU">轮</span><button class="btn" id="gpGo">▶ 继续聊</button><button class="btn" id="gMem2">👥 成员</button><button class="btn" id="gSet">⚙</button></div></div>
+    <div class="gbar" id="gbar">
+      <label for="gTo">发给</label><select id="gTo"></select>
+      <span id="gPrivacy"></span><select id="gVis" aria-label="谁能看到"><option value="public">全群可见</option><option value="private">仅对方可见</option></select>
+      <button id="gpGo" hidden>开始回复</button>
+    </div>
     <div class="inp">
       <button class="wi" id="bVoice" aria-label="语音转文字"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 29.3333C8.63616 29.3333 2.66663 23.3638 2.66663 16C2.66663 8.63619 8.63616 2.66666 16 2.66666C23.3638 2.66666 29.3333 8.63619 29.3333 16C29.3333 23.3638 23.3638 29.3333 16 29.3333ZM16 27.7333C22.4801 27.7333 27.7333 22.4801 27.7333 16C27.7333 9.51985 22.4801 4.26666 16 4.26666C9.51982 4.26666 4.26663 9.51985 4.26663 16C4.26663 22.4801 9.51982 27.7333 16 27.7333ZM19.0666 16C19.0666 18.4388 18.1015 20.7207 16.4111 22.4111L17.5424 23.5425C19.4727 21.6122 20.6666 18.9455 20.6666 16C20.6666 13.0545 19.4727 10.3878 17.5424 8.45752L16.4111 9.58889C18.1015 11.2793 19.0666 13.5612 19.0666 16ZM13.7712 19.7712C14.766 18.7764 15.3333 17.4352 15.3333 16C15.3333 14.5648 14.766 13.2235 13.7712 12.2288L14.9026 11.0974C16.1573 12.3521 16.9333 14.0854 16.9333 16C16.9333 17.9146 16.1573 19.6479 14.9026 20.9026L13.7712 19.7712ZM13.2 16C13.2 16.8836 12.8418 17.6836 12.2627 18.2627L9.99996 16L12.2627 13.7372C12.8418 14.3163 13.2 15.1163 13.2 16Z"/></svg></button>
       <textarea id="ta" rows="1" placeholder="可按住 转文字"></textarea>
@@ -481,16 +484,18 @@ html,body,#app{background:var(--navbg)}
   <div class="sh"><button id="gpCancel" class="btn">取消</button><span id="gTitle">新建群聊</span><button id="gpOk" class="btn pri">完成</button></div>
   <div class="sb">
     <div class="card2">
-      <div class="f"><label>群的玩法（随时可以在「群设置」里切换，成员和聊天记录都保留）</label><select id="gMode"><option value="flow">🧭 智能群（推荐：用一句话指挥，管理员安排流程）</option><option value="normal">👥 普通群（点名谁，谁回复）</option><option value="debate">💬 讨论 / 辩论群</option><option value="pipeline">🔗 流水线群（一个接一个干活）</option><option value="panel">⚖️ 评审团群（各自独立打分，最后汇总）</option></select><div class="h" id="gModeH"></div></div>
+
       <div class="f"><label>群名</label><input id="gpName" placeholder="例如：法庭辩论 / 项目评审会"></div>
       <div class="f"><label for="gAdminPersona">管理员人设</label><textarea id="gAdminPersona" placeholder="身份、说话方式，以及你希望管理员如何执行指令"></textarea></div>
       <div class="f"><label>群里在聊什么（场景、背景，可选）</label><textarea id="gTopic" style="min-height:90px" placeholder="例如：一起评审我的「越南语学习短视频」项目，能不能做到月入 1 万。每个人从自己的立场出发。"></textarea></div>
     </div>
     <div class="card2">
-      <div class="f" id="gRoundsBox"><label>每次自动聊几轮（每人说一次算 1 轮）</label><input id="gRoundsS" type="number" min="1" max="50" inputmode="numeric"><div class="h">想让他们聊久一点，出门前设成 10 轮，回来再看。群聊页面上方也能随时改。</div></div>
+      <details id="gWorkSettings"><summary>回复方式与顺序</summary>
+      <div class="f"><label>回复方式</label><select id="gMode"><option value="flow">交给管理员安排</option><option value="normal">点名回复</option><option value="debate">轮流讨论</option><option value="pipeline">依次接力</option><option value="panel">独立评审</option></select><div class="h" id="gModeH"></div></div>
+      <div class="f" id="gRoundsBox"><label>每次自动聊几轮（每人说一次算 1 轮）</label><input id="gRoundsS" type="number" min="1" max="50" inputmode="numeric"><div class="h">每位成员各说一次算一轮。</div></div>
       <div class="f" id="gOrderBox"><label>发言顺序</label><select id="gOrder"><option value="fixed">按成员顺序</option><option value="random">每轮随机</option></select></div>
       <div class="f" id="gRetryBox"><label>把关人最多打回几次</label><input id="gRetry" type="number" min="0" max="5" inputmode="numeric"><div class="h">「把关」成员判定不合格会把成果打回给上一个干活的人重写，到次数上限就放行，避免无限循环烧钱。</div></div>
-      <label class="swrow"><span><b>我发言后自动开聊</b><small>关掉后，我说的话只放进群里，点「继续聊」他们才开始。</small></span><input type="checkbox" class="tgl" id="gAuto"></label>
+      </details><label class="swrow"><span><b>发送后自动回复</b><small>关掉后，我说的话只放进群里，点「开始回复」后才开始。</small></span><input type="checkbox" class="tgl" id="gAuto"></label>
     </div>
     <div id="gMem"></div>
     <button class="btn" id="gAdd" style="width:100%;margin-bottom:12px">＋ 添加成员</button>
@@ -704,7 +709,7 @@ function cbox(lang,code){
 function md(t){t=hideMem(t);const parts=String(t).split("```");let o="";parts.forEach((p,i)=>{if(i%2===1){const nl=p.indexOf("\n");let lang="",code=p;if(nl>=0&&nl<24&&/^[\w+#.-]*$/.test(p.slice(0,nl).trim())){lang=p.slice(0,nl).trim();code=p.slice(nl+1)}o+=cbox(lang,code.replace(/\n$/,""))}else{let s=esc(p);if(i>0)s=s.replace(/^\n+/,"");if(i<parts.length-1)s=s.replace(/\n+$/,"");s=s.replace(/`([^`\n]+)`/g,'<code class="ic" data-ic>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,"<b>$1</b>").replace(/^#{1,6}\s+(.+)$/gm,"<b>$1</b>");s=s.split(/(<code class="ic" data-ic>[\s\S]*?<\/code>)/).map((x,i)=>i%2?x:x.replace(/https?:\/\/(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s<>，。；、）)】」])+/g,u=>`<span class="ic" data-ic>${u}</span>`)).join("");o+=s}});return o}
 
 /* ---------- 渲染 ---------- */
-function renderTop(){try{syncTalk()}catch{}try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg&&cg.grp&&document.activeElement!==$("#gRounds"))$("#gRounds").value=cg.grp.rounds||1;if(cg&&cg.grp){const md=cg.grp.mode||"debate",dm=md==="debate";syncMention(cg.grp);document.querySelectorAll("#gMs button").forEach(b=>b.classList.toggle("on",b.dataset.gm===md));$("#gRL").style.display=$("#gRounds").style.display=$("#gRU").style.display=dm?"":"none";$("#gpGo").style.display=(md==="normal"&&cg.grp.auto!==false)?"none":"";$("#gpGo").textContent=busy?"■ 停止":(dm?"▶ 继续聊":md==="flow"?"▶ 重新规划":"▶ 重新跑一遍")}}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}${c.grp?"（"+c.grp.members.length+"）":""}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
+function renderTop(){try{syncTalk()}catch{}try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg?.grp)syncGroupBar(cg)}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}${c.grp?"（"+c.grp.members.length+"）":""}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
 function showBubbleSettings(prefix,profile){
   $("#"+prefix+"Count").value=profile.bubbleCount||1;
   $("#"+prefix+"Size").value=profile.bubbleSize||"";
@@ -838,7 +843,7 @@ function mountQuick(selId,chId,taId,clrId,pref){const sel=$(selId),ch=$(chId);fi
 function fillTplSel(){const sel=$("#cTplSel");sel.innerHTML=G.winTpls.length?G.winTpls.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join(""):'<option value="">（还没有模板）</option>'}
 function fillChatSheet(){const c=chat();if(!c)return;fixChat(c);try{lookUI();renderAvPrev()}catch{}showBubbleSettings("cBubble",c);$("#cName").value=c.title;$("#cPersona").value=c.persona||"";$("#cUseG").checked=c.useG!==false;$("#cUseGR").checked=c.useGR!==false;$("#rMax").value=c.rules.max||0;$("#rBan").value=c.rules.ban||"";$("#rFirst").checked=!!c.rules.first;$("#rOut").checked=!!c.rules.out;$("#cFix").value=c.autoFix||"inherit";$("#cRemind").value=c.remind||"";mountQuick("#cGroup","#cChips","#cRemind","#cClrR",c.group);$("#cCtx").value=c.ctx;$("#cHead").value=c.head;$("#cTemp").value=c.temp;$("#cTopp").value=c.topp;fillTplSel()}
 function readChatSheet(c){readBubbleSettings("cBubble",c);c.title=$("#cName").value.trim().slice(0,40)||"新窗口";c.persona=$("#cPersona").value;c.useG=$("#cUseG").checked;c.useGR=$("#cUseGR").checked;c.rules={max:Math.max(0,parseInt($("#rMax").value)||0),ban:$("#rBan").value.trim(),first:$("#rFirst").checked,out:$("#rOut").checked};c.autoFix=$("#cFix").value;c.remind=$("#cRemind").value;c.group=(G.groups[+$("#cGroup").value]||{}).name||"";c.ctx=numOr($("#cCtx").value,1,200);c.head=numOr($("#cHead").value,0,50);c.temp=numOr($("#cTemp").value,0,2,true);c.topp=numOr($("#cTopp").value,0.1,1,true)}
-$("#ttl").onclick=()=>{const c=chat();if(!c)return;if(c.grp){openGrp(c);return}fillChatSheet();show("#sChat")};
+$("#ttl").onclick=()=>{const c=chat();if(!c)return;if(c.grp){if(busy)return toast("先停止再改群设置");openGrp(c);return}fillChatSheet();show("#sChat")};
 $("#cCancel").onclick=closeAll;
 $("#cClose").onclick=()=>{const c=chat();if(c){readChatSheet(c);save();renderTop()}closeAll()};
 $("#cPre").onclick=e=>{const k=e.target.dataset.p;if(!k)return;if(k==="glob"){$("#cTemp").value="";$("#cTopp").value=""}else{$("#cTemp").value=PRE[k][0];$("#cTopp").value=PRE[k][1]}};
@@ -1152,17 +1157,17 @@ async function groupRun(c,rounds){
     const lu=c.msgs[c.msgs.length-1];
     if(lu&&lu.role==="user"&&lu.imgs&&lu.imgs.length&&!lu.imgText&&visOK()){toast("正在识别图片…",1500);ctrl=new AbortController();try{lu.imgText=await extractImg(lu,c);save()}catch(e){if(e.name==="AbortError")grpStop=true;else toast("识图失败："+e.message,3000)}ctrl=null}
     let ui=null;for(let i=c.msgs.length-1;i>=0;i--)if(c.msgs[i].role==="user"){ui=c.msgs[i];break}
-    const md=ui?.privateTo===ADMIN?"flow":ui?.targetId?"normal":(g.mode||"debate");
+    const md=ui?.privateTo===ADMIN?"flow":(ui?.targetId||ui?.toAll)?"normal":(ui?.groupMode||g.mode||"debate");
     if(md==="flow"&&ui){ui.privateTo=ADMIN;ui.targetName="管理员";save()}
     if(md!=="flow"){
-      const speakers=md==="normal"&&ui?(ui.targetId?g.members.filter(m=>m.id===ui.targetId):grpTargets(g,ut(ui))):g.members;
+      const speakers=md==="normal"&&ui?(ui.toAll?g.members:ui.targetId?g.members.filter(m=>m.id===ui.targetId):grpTargets(g,ut(ui))):g.members;
       for(const m of speakers){const pr=provOf(m.pid)||provOf(G.mainP);if(!pr||!keyOf(pr.id))return toast("「"+m.name+"」的接口未填写 API Key")}
     }
     if(md==="debate")await debateLoop(c,g,rounds);else{
       if(!ui)toast("先在下面发一条任务，再让他们开工");else{
         const task=(ut(ui)+(ui.imgText?"\n[图片内容："+ui.imgText+"]":"")).trim();
         if(md==="flow"){if(ui.adminApplied)return toast("这条管理指令已经执行过了");await planFlow(c,g,task)}
-        else if(md==="normal"){const tg=ui.targetId?g.members.filter(m=>m.id===ui.targetId):grpTargets(g,task);if(ui.targetId&&!tg.length)return toast("点名的成员已离群");if(!tg.length)toast("没点名：请在话里带上成员昵称（如「张三，…」或「@张三」），或说「所有人」",3600);else for(const m of tg){if(grpStop)break;await grpSay(c,m,null,null,{privateTo:ui.privateTo})}}
+        else if(md==="normal"){const tg=ui.toAll?g.members:ui.targetId?g.members.filter(m=>m.id===ui.targetId):grpTargets(g,task);if(ui.targetId&&!tg.length)return toast("点名的成员已离群");if(!tg.length)toast("没点名：请在话里带上成员昵称（如「张三，…」或「@张三」），或说「所有人」",3600);else for(const m of tg){if(grpStop)break;await grpSay(c,m,null,null,{privateTo:ui.privateTo})}}
         else if(md==="pipeline")await pipelineLoop(c,g,task);else await panelLoop(c,g,task)}}
   }finally{grpRun=false;grpStop=false;busy=false;ctrl=null;setSendUI();render(true);setTimeout(()=>maybeSummarize(c),400)}}
 async function grpSay(c,m,job,tag,opt){
@@ -1371,7 +1376,7 @@ $("#ggGo").onclick=async()=>{
     const mem=[];for(const x of j.members.slice(0,12)){const n=String(x&&x.name||"").trim().slice(0,12);if(!n||n==="我"||n==="管理员"||mem.some(m=>m.name===n))continue;mem.push({id:uid(),name:n,persona:String(x.persona||"").trim().slice(0,1500),pid:"",model:"",temp:"",web:"",color:GCOL[mem.length%GCOL.length]})}
     if(mem.length<2)throw new Error("生成的成员不足 2 个，请再描述得具体一点");
     const c=blankChat();c.title=(String(j.title||"").trim()||"新群聊").slice(0,24);c.ctx=40;
-    c.grp={mode:"normal",maxRetry:2,topic:String(j.topic||"").trim().slice(0,600),rounds:1,order:"fixed",auto:true,members:mem};
+    c.grp={mode:"flow",maxRetry:2,topic:String(j.topic||"").trim().slice(0,600),rounds:1,order:"fixed",auto:true,members:mem};
     c.msgs.push({id:uid(),role:"assistant",text:"",ts:Date.now(),fromName:"管理员",color:"#8e8e93",plan:{status:"done",say:"群建好了，共 "+mem.length+" 个人。试试说「大家报数 1234」；点他们的头像可以看和修改人设卡片；想让我改，就说「@管理员 把张三改得更强势」。",newMembers:mem.map(m=>({name:m.name,persona:m.persona})),steps:[],est:0,task:""}});
     S.chats.unshift(c);S.cur=c.id;save();render();closeAll();toast("群已建好")
   }catch(e){$("#ggSt").textContent="失败："+(e.message||e)}finally{btn.disabled=false}};
@@ -1406,19 +1411,28 @@ $("#mcSave").onclick=()=>{const c=chat();if(!c||!c.grp||!mcId)return;const g=c.g
   readBubbleSettings("mcBubble",m);m.name=n;m.persona=$("#mcPersona").value.trim();m.web=$("#mcWeb").value;m.pid=$("#mcPid").value;m.model=$("#mcModel").value.trim();m.temp=$("#mcTemp").value;
   c.msgs.forEach(x=>{if(x.from===m.id)x.fromName=n});c.updated=Date.now();save();mcId=null;renderMC();render(true);toast("已保存")};
 /* 模式条 */
-function syncMention(g){
-  const show=g.mode==="normal",to=$("#gTo"),visible=show&&g.members.some(m=>m.id===g.mentionId);
-  $("#gToBox").hidden=!show;$("#gVisBox").hidden=!visible;
-  if(show){to.innerHTML='<option value="">按消息中的名字</option>'+g.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");to.value=visible?g.mentionId:""}
+const groupWorkNames={debate:"轮流讨论",pipeline:"依次接力",panel:"独立评审"};
+function syncGroupBar(c){
+  const g=c.grp,mode=g.mode||"debate",to=$("#gTo");
+  const member=mode==="normal"&&g.members.find(m=>m.id===g.mentionId);
+  const work=groupWorkNames[mode];
+  to.innerHTML='<option value="flow">管理员</option><option value="all">所有成员</option><option value="named">按名字点名</option>'+
+    (work?`<option value="work">${work}</option>`:"")+
+    '<optgroup label="点名">'+g.members.map(m=>`<option value="member:${esc(m.id)}">${esc(m.name)}</option>`).join("")+"</optgroup>";
+  to.value=member?"member:"+member.id:mode==="flow"?"flow":work?"work":g.mentionAll?"all":"named";
+  to.disabled=busy;$("#gVis").hidden=!member;$("#gVis").disabled=busy;
   $("#gVis").value=g.mentionPrivate?"private":"public";
+  $("#gPrivacy").textContent=member?"":mode==="flow"?"仅管理员可见":mode==="panel"?"各自评审":"全群可见";
+  $("#gpGo").hidden=busy||g.auto!==false||c.msgs.at(-1)?.role!=="user";
 }
-$("#gTo").onchange=e=>{const g=chat().grp;g.mentionId=e.target.value;syncMention(g);save()};
+$("#gTo").onchange=e=>{
+  const c=chat(),g=c.grp,value=e.target.value;
+  if(value==="work")return;
+  g.mode=value==="flow"?"flow":"normal";g.mentionId=value.startsWith("member:")?value.slice(7):"";
+  g.mentionAll=value==="all";save();syncGroupBar(c)
+};
 $("#gVis").onchange=e=>{chat().grp.mentionPrivate=e.target.value==="private";save()};
-const MODE_TIP={normal:"选一位成员，再选公开或隐私；也可以按消息中的名字点名。",debate:"成员自己轮流发言、互相讨论，你设定聊几轮。",pipeline:"按成员顺序接力干活（先做的交给后面的）。可在 ⚙ 群设置里设每个人负责创作/审改/把关。",panel:"各自独立评审、互相看不到，最后一位当汇总人。",flow:"所有话都交给管理员，由他安排流程；没点名也行。"};
 function normLive(g){const o=g.mode==="pipeline"?["work","edit","gate"]:g.mode==="panel"?["voice","sum"]:[];g.members.forEach((m,i)=>{if(!o.length)return;if(!o.includes(m.kind))m.kind=(g.mode==="panel"&&i===g.members.length-1)?"sum":o[0]})}
-$("#gMs").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const c=chat();if(!c||!c.grp)return;if(busy)return toast("先停止再切换模式");
-  c.grp.mode=b.dataset.gm;normLive(c.grp);save();renderTop();toast(MODE_TIP[c.grp.mode],3200)});
-$("#gMem2").onclick=()=>openMC(null);
 /* ---------- 微信风格聊天页：时间分隔 / 背景 / 字号 ---------- */
 function wxTime(ts){const d=new Date(ts),n=new Date(),p=x=>String(x).padStart(2,"0"),hm=p(d.getHours())+":"+p(d.getMinutes());
   const day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),df=Math.round((day(n)-day(d))/864e5);
@@ -1459,9 +1473,14 @@ $("#cAvUp").onclick=()=>avPick("c");$("#cAvClr").onclick=()=>{const c=chat();if(
 $("#mAvUp").onclick=()=>avPick("me");$("#mAvClr").onclick=()=>{if(G.myAv)setAv("me","")};
 /* ＋ 面板：原来右下角的功能栏全部收进来 */
 function plusItems(){const items=[{id:"#fileAny",t:"图片 / 文件",svg:'<svg viewBox="0 0 24 24" class="ic"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>'}];
+  const c=chat();
+  if(c?.grp){
+    items.push({id:"members",t:"群成员",svg:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m0-15a3 3 0 0 1 0 6m3 3a5 5 0 0 1 3 4v2"/></svg>'},{id:"#ttl",t:"群设置",svg:'<svg viewBox="0 0 24 24"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>'});
+    if(!busy&&c.msgs.some(m=>m.role==="user"))items.push({id:"#gpGo",t:"继续上次对话",svg:"↻"});
+  }
   document.querySelectorAll("#rtools .rb").forEach(b=>{const sv=b.querySelector("svg");items.push({id:"#"+b.id,t:b.getAttribute("aria-label")||"",svg:sv?sv.outerHTML:"",tg:b.id==="bThink"||b.id==="bWeb",on:b.classList.contains("on"),bd:b.id==="bMem"?((document.getElementById("mBd")||{}).textContent||""):""})});return items}
 function renderPlus(){$("#plusPanel").innerHTML=plusItems().map(x=>`<button class="pi${x.on?" on":""}" data-pi="${x.id}" data-tg="${x.tg?1:0}"><span class="pic">${x.svg}${x.bd?`<i class="pbd">${esc(x.bd)}</i>`:""}</span><small>${esc(x.t)}${x.tg?(x.on?"（开）":"（关）"):""}</small></button>`).join("")}
-$("#plusPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pi]");if(!b)return;const t=document.querySelector(b.dataset.pi);if(!t)return;if(b.dataset.tg==="1"){t.click();setTimeout(renderPlus,60);return}plusToggle(false);t.click()});
+$("#plusPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pi]");if(!b)return;if(b.dataset.pi==="members"){plusToggle(false);openMC(null);return}const t=document.querySelector(b.dataset.pi);if(!t)return;if(b.dataset.tg==="1"){t.click();setTimeout(renderPlus,60);return}plusToggle(false);t.click()});
 $("#ta").addEventListener("focus",()=>plusToggle(false));
 $("#msgs").addEventListener("click",()=>plusToggle(false));
 const VOICE_SVG=`<svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 29.3333C8.63616 29.3333 2.66663 23.3638 2.66663 16C2.66663 8.63619 8.63616 2.66666 16 2.66666C23.3638 2.66666 29.3333 8.63619 29.3333 16C29.3333 23.3638 23.3638 29.3333 16 29.3333ZM16 27.7333C22.4801 27.7333 27.7333 22.4801 27.7333 16C27.7333 9.51985 22.4801 4.26666 16 4.26666C9.51982 4.26666 4.26663 9.51985 4.26663 16C4.26663 22.4801 9.51982 27.7333 16 27.7333ZM19.0666 16C19.0666 18.4388 18.1015 20.7207 16.4111 22.4111L17.5424 23.5425C19.4727 21.6122 20.6666 18.9455 20.6666 16C20.6666 13.0545 19.4727 10.3878 17.5424 8.45752L16.4111 9.58889C18.1015 11.2793 19.0666 13.5612 19.0666 16ZM13.7712 19.7712C14.766 18.7764 15.3333 17.4352 15.3333 16C15.3333 14.5648 14.766 13.2235 13.7712 12.2288L14.9026 11.0974C16.1573 12.3521 16.9333 14.0854 16.9333 16C16.9333 17.9146 16.1573 19.6479 14.9026 20.9026L13.7712 19.7712ZM13.2 16C13.2 16.8836 12.8418 17.6836 12.2627 18.2627L9.99996 16L12.2627 13.7372C12.8418 14.3163 13.2 15.1163 13.2 16Z"/></svg>`,EMO_SVG=`<svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.66669 16C2.66669 23.3638 8.63622 29.3333 16 29.3333C23.3638 29.3333 29.3334 23.3638 29.3334 16C29.3334 8.63619 23.3638 2.66666 16 2.66666C8.63622 2.66666 2.66669 8.63619 2.66669 16ZM27.7334 16C27.7334 22.4801 22.4802 27.7333 16 27.7333C9.51988 27.7333 4.26669 22.4801 4.26669 16C4.26669 9.51985 9.51988 4.26666 16 4.26666C22.4802 4.26666 27.7334 9.51985 27.7334 16ZM24 16.6667C24 21.0849 20.4183 24.6667 16 24.6667C11.5817 24.6667 8.00002 21.0849 8.00002 16.6667H24ZM22.1984 18.2667C21.4879 21.027 18.9822 23.0667 16 23.0667C13.0179 23.0667 10.5121 21.027 9.80165 18.2667H22.1984ZM11.3334 14C12.4379 14 13.3334 13.1046 13.3334 12C13.3334 10.8954 12.4379 9.99999 11.3334 9.99999C10.2288 9.99999 9.33335 10.8954 9.33335 12C9.33335 13.1046 10.2288 14 11.3334 14ZM22.6667 12C22.6667 13.1046 21.7713 14 20.6667 14C19.5621 14 18.6667 13.1046 18.6667 12C18.6667 10.8954 19.5621 9.99999 20.6667 9.99999C21.7713 9.99999 22.6667 10.8954 22.6667 12Z"/></svg>`,KB_SVG=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM12 20.8C16.8601 20.8 20.8 16.8601 20.8 12C20.8 7.13989 16.8601 3.2 12 3.2C7.13989 3.2 3.2 7.13989 3.2 12C3.2 16.8601 7.13989 20.8 12 20.8ZM8.5 8H6.5V10H8.5V8ZM9.5 8H11.5V10H9.5V8ZM14.5 8H12.5V10H14.5V8ZM15.5 8H17.5V10H15.5V8ZM8.5 11H6.5V13H8.5V11ZM9.5 11H11.5V13H9.5V11ZM15 17V15H9V17H15ZM12.5 11H14.5V13H12.5V11ZM17.5 11H15.5V13H17.5V11Z"/></svg>`;
@@ -1495,7 +1514,7 @@ $("#bVoice").onclick=()=>{if(!SR)return toast("这个浏览器不支持语音转
   h.addEventListener("pointerdown",start);h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);h.addEventListener("contextmenu",e=>e.preventDefault())})();
 function openGrp(c){
   gdChat=c;gd=c?JSON.parse(JSON.stringify({mode:c.grp.mode||"debate",maxRetry:c.grp.maxRetry>=0?c.grp.maxRetry:2,title:c.title,topic:c.grp.topic||"",rounds:c.grp.rounds||1,order:c.grp.order||"fixed",auto:c.grp.auto!==false,members:c.grp.members})):{mode:"flow",maxRetry:2,title:"",topic:"",rounds:1,order:"fixed",auto:true,members:[{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[0]},{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[1]}]};
-  $("#gTitle").textContent=c?"群设置":"新建群聊";$("#gpName").value=gd.title;$("#gAdminPersona").value=c?.grp.adminPersona??DEFAULT_ADMIN;$("#gTopic").value=gd.topic;$("#gRoundsS").value=gd.rounds;$("#gOrder").value=gd.order;$("#gAuto").checked=gd.auto;$("#gMode").value=gd.mode;$("#gMode").disabled=false;$("#gRetry").value=gd.maxRetry;normKinds();syncGMode();renderGMem();show("#sGrp")}
+  $("#gWorkSettings").open=!c;$("#gTitle").textContent=c?"群设置":"新建群聊";$("#gpName").value=gd.title;$("#gAdminPersona").value=c?.grp.adminPersona??DEFAULT_ADMIN;$("#gTopic").value=gd.topic;$("#gRoundsS").value=gd.rounds;$("#gOrder").value=gd.order;$("#gAuto").checked=gd.auto;$("#gMode").value=gd.mode;$("#gMode").disabled=false;$("#gRetry").value=gd.maxRetry;normKinds();syncGMode();renderGMem();show("#sGrp")}
 const MODEH={flow:"像工作群一样用嘴指挥：你说「@所有人 收到」「张三联网调研，李四整理，王二收尾」，管理员会把话变成流程卡，你点开始后他们自动接力、辩论、裁判。还能说「再创建 10 个虚拟角色」，管理员会帮你造人并写好背景资料。",normal:"像微信群：你点名谁谁回复（「张三，你怎么看」或「@张三」），说「所有人」「大家」就全员各回一次。没点名就没人回。也可以从下拉列表选择成员，再选公开或隐私。",debate:"成员轮流发言，每个人都能看到群里已经说出口的话，互相反驳、补充。适合：辩论、评审会、头脑风暴。",pipeline:"成员按顺序接力干活：每个人只拿到「原始任务 + 上一位的成果」，看不到别人的设定。可设「创作 / 审改 / 把关」，把关不过会打回重写。适合：文案→审查→脚本这类工作流。",panel:"每位评委只拿到你的问题，各自独立判断，互相看不到（想法最独立），最后由「汇总人」列出共识和分歧。适合：评估项目、做决策、找漏洞。"};
 function kindOpts(md){return md==="pipeline"?["work","edit","gate"]:md==="panel"?["voice","sum"]:[]}
 function normKinds(){const o=kindOpts(gd.mode);gd.members.forEach((m,i)=>{if(!o.length)delete m.kind;else if(!o.includes(m.kind))m.kind=(gd.mode==="panel"&&i===gd.members.length-1)?"sum":o[0]})}
@@ -1503,7 +1522,7 @@ function syncGMode(){const md=gd.mode;$("#gModeH").textContent=MODEH[md];$("#gRo
 $("#gMode").onchange=()=>{if(!gd)return;gd.mode=$("#gMode").value;gd.members.forEach(m=>delete m.kind);normKinds();syncGMode();renderGMem()};
 function renderGMem(){
   const popts=cur=>`<option value="">跟随默认对话接口（${esc((provOf(G.mainP)||{}).name||"")}）</option>`+(G.providers||[]).map(p=>`<option value="${esc(p.id)}"${p.id===cur?" selected":""}>${esc(p.name)}${keyOf(p.id)?"":"（未填 Key）"}</option>`).join("");
-  $("#gMem").innerHTML=gd.members.map((m,i)=>`<details class="pv"${gd.members.length<=4?" open":""} data-gi="${i}"><summary><span class="dot" style="background:${m.color}"></span><b>${esc(m.name||"成员 "+(i+1))}</b><small>${esc((m.persona||"").replace(/\s+/g," ").slice(0,24))}</small></summary><div class="pvb">
+  $("#gMem").innerHTML=gd.members.map((m,i)=>`<details class="pv"${!gdChat&&gd.members.length<=4?" open":""} data-gi="${i}"><summary><span class="dot" style="background:${m.color}"></span><b>${esc(m.name||"成员 "+(i+1))}</b><small>${esc((m.persona||"").replace(/\s+/g," ").slice(0,24))}</small></summary><div class="pvb">
     <div class="f"><label>昵称（群里显示的名字）</label><input data-gi="${i}" data-gf="name" value="${esc(m.name)}" placeholder="例如：张三（法官）" maxlength="12"></div>
     <div class="f"><label>人设（身份、立场、说话方式）</label><textarea data-gi="${i}" data-gf="persona" style="min-height:110px" placeholder="例如：你是审判长，中立严谨，只根据证据和法条提问，会打断偏题的发言。">${esc(m.persona)}</textarea></div>
     ${kindOpts(gd.mode).length?`<div class="f"><label>在群里负责什么</label><select data-gi="${i}" data-gf="kind">${kindOpts(gd.mode).map(k=>`<option value="${k}"${m.kind===k?" selected":""}>${{work:"创作：按任务做出成果",edit:"审改：审查上一位并直接修改",gate:"把关：只判断通过/打回",voice:"评委：独立评审",sum:"汇总人：综合所有评委意见"}[k]}</option>`).join("")}</select></div>`:""}
@@ -1527,9 +1546,8 @@ $("#gpOk").onclick=()=>{if(!gd)return;
   if(gdChat){gdChat.grp=g;gdChat.title=title;save();renderTop();renderDrawer()}
   else{const c=blankChat();c.title=title;c.grp=g;c.ctx=40;S.chats.unshift(c);S.cur=c.id;save();render();toast("群聊已创建，在下面发一句话，让他们开始聊")}
   gd=null;closeAll()};
-$("#gRounds").oninput=()=>{const c=chat();if(!c||!c.grp)return;const v=Math.min(50,Math.max(1,parseInt($("#gRounds").value)||1));c.grp.rounds=v;save()};
 $("#gpGo").onclick=()=>{const c=chat();if(!c||!c.grp)return;if(busy){stop();return}groupRun(c,c.grp.rounds||1)};
-$("#gSet").onclick=()=>{const c=chat();if(c&&c.grp){if(busy)return toast("先停止再改设置");openGrp(c)}};
+
 
 /* ---------- 深度思考 + 费用统计 ---------- */
 const KU="pai_usage_v1";
@@ -1672,7 +1690,7 @@ async function run0(c,reply,extra){
   const r=await ask(c,reply,extra,false);
   if(r.ok&&!r.aborted&&r.word&&reply.text){toast(`检测到「${r.word}」，已自动纠偏重发一次`,2600);reply.text="";busy=true;render(true);busy=false;const r2=await ask(c,reply,fixExtra(r.word,extra),true);if(r2.ok&&r2.word&&reply.text)toast(`重发后仍出现「${r2.word}」，已保留这一版（只重发一次）`,3200)}
 }
-function setSendUI(){try{syncSendVis()}catch{}const b=$("#bSend");b.textContent=busy?"停止":"发送";b.classList.toggle("stop",busy);const g=$("#gpGo");if(g)g.textContent=busy?"⏹ 停止":"▶ 继续聊"}
+function setSendUI(){try{syncSendVis()}catch{}const b=$("#bSend");b.textContent=busy?"停止":"发送";b.classList.toggle("stop",busy);if(chat()?.grp)syncGroupBar(chat())}
 function stop(){if(grpRun)grpStop=true;ctrl&&ctrl.abort()}
 async function send(){
   if(busy)return;const text=ta.value.trim();if(!text&&!pending.length&&!pendingF.length)return;
@@ -1683,8 +1701,10 @@ async function sendText(text,ids,files){
   const c=chat()||newChat();
   const m={id:uid(),role:"user",text,imgs:ids,files:files||[],ts:Date.now()};
   if(c.grp){
+    m.groupMode=c.grp.mode||"debate";
     const g=c.grp, member=g.mode==="normal"&&g.members.find(x=>x.id===g.mentionId);
     if(member){m.targetId=member.id;m.targetName=member.name;if(g.mentionPrivate)m.privateTo=member.id}
+    else if(g.mode==="normal"&&g.mentionAll){m.toAll=true;m.targetName="所有成员"}
     else if(g.mode==="flow"||/^\s*@?管理员/.test(text)){m.privateTo=ADMIN;m.targetName="管理员"}
   }
   c.msgs.push(m);
