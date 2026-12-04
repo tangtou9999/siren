@@ -35,6 +35,7 @@ textarea,input,select{font:inherit;color:inherit;outline:none}
 .bub{max-width:100%;padding:9px 13px;border-radius:14px;word-break:break-word;white-space:pre-wrap;overflow-wrap:anywhere;position:relative;user-select:text;-webkit-user-select:text}
 .me .bub{background:var(--me);color:var(--metext);border-bottom-right-radius:4px}
 .ai .bub{background:var(--ai);border:1px solid var(--line);border-bottom-left-radius:4px}
+.wx .row.send-error{justify-content:center}.send-error{text-align:center;margin:12px;color:var(--sub);font-size:14px}.send-error button{color:var(--accent)}.send-error details{margin-top:4px;overflow-wrap:anywhere}
 .bub.err{border-color:var(--danger);color:var(--danger)}
 .bub code{background:var(--code);padding:1px 5px;border-radius:5px;font:13.5px ui-monospace,Menlo,monospace}
 .cb{margin:8px 0;border-radius:12px;background:var(--code);border:1px solid var(--line);overflow:hidden;white-space:normal}
@@ -692,6 +693,12 @@ function md(t){t=hideMem(t);const parts=String(t).split("```");let o="";parts.fo
 function renderTop(){try{syncTalk()}catch{}try{syncWeb();syncThink();const cg=chat(),gb=$("#gbar");gb.classList.toggle("show",!!(cg&&cg.grp));if(cg&&cg.grp&&document.activeElement!==$("#gRounds"))$("#gRounds").value=cg.grp.rounds||1;if(cg&&cg.grp){const md=cg.grp.mode||"debate",dm=md==="debate";document.querySelectorAll("#gMs button").forEach(b=>b.classList.toggle("on",b.dataset.gm===md));$("#gRL").style.display=$("#gRounds").style.display=$("#gRU").style.display=dm?"":"none";$("#gpGo").style.display=(md==="normal")?"none":"";$("#gpGo").textContent=busy?"■ 停止":(dm?"▶ 继续聊":md==="flow"?"▶ 重新规划":"▶ 重新跑一遍")}}catch{}try{const c0=chat(),d=$("#sDot");d.style.display=(c0&&c0.sum&&c0.sum.text)?"block":"none"}catch{}const c=chat();{const b=$("#mBd");if(b){const n=c&&c.mem?c.mem.length:0;b.textContent=n||"";b.style.display=n?"flex":"none"}}$("#ttl").innerHTML=c?`${esc(c.title)}${c.grp?"（"+c.grp.members.length+"）":""}<small>${[G.persona&&"全局",c.persona&&"窗口",(G.remind||c.remind)&&"提醒"].filter(Boolean).join("+")||"未设人设"} · ${c.msgs.length} 条</small>`:"深思"}
 function msgHTML(m){
   if(m.plan)return planHTML(m);
+  if(m.err&&!chat().grp){
+    const latest=chat().msgs.at(-1)===m;
+    const retry=latest&&!busy?` <button data-regen="${esc(m.id)}">点击重试</button>`:"";
+    const id=esc(m.id);
+    return `<div class="row send-error" data-id="${id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div role="status">发送失败${retry}<details><summary>错误详情</summary>${esc(m.text)} <button data-more="${id}">更多操作</button></details></div></div>`;
+  }
   const isMe=m.role==="user";
   const imgs=(m.imgs&&m.imgs.length)?`<div class="imgs">${m.imgs.map(id=>`<img data-img="${esc(id)}" alt="图片">`).join("")}</div>`:"";
   const body=m.err?esc(m.text):((busy&&!isMe&&G.streamMode==="final"&&chat().msgs[chat().msgs.length-1]===m)?"":md(m.text));
@@ -970,16 +977,40 @@ function buildMsgs(c,visionNow,imgData,extra){
   const parts=[];if(rl)parts.push(rl);const rm=remind(c);if(rm)parts.push(rm);if(extra)parts.push(extra);
   const tail=parts.length?"\n\n【请严格遵守，不要在回答中提及这段提醒】\n"+parts.join("\n"):"";
   const n=Math.max(1,+(c.ctx||G.ctx)||20),kh=Math.max(0,+((c.head!==""&&c.head!=null)?c.head:G.head)||0);
-  let h=c.msgs.filter(m=>!m.err&&(m.text||(m.imgs&&m.imgs.length)||(m.files&&m.files.length)));
-  if(c.sumUse!==false&&sumOnFor(c)){const st=sumIdx(c),L=c.msgs.length;h=c.msgs.slice(Math.max(Math.min(st,Math.max(0,L-n)),L-(n+3*(G.sumStep||20)),0)).filter(usable)}
-  else if(h.length>n+kh)h=[...h.slice(0,kh),...h.slice(-n)];
+  // Keep each retained slice anchored to a user turn, including after a summary.
+  const fromUser=rows=>{
+    const start=rows.findIndex(m=>m.role==="user");
+    return start<0?[]:rows.slice(start);
+  };
+  let h=c.msgs.filter(usable);
+  if(c.sumUse!==false&&sumOnFor(c)){
+    const end=c.msgs.lastIndexOf(h.at(-1))+1;
+    const start=Math.max(Math.min(sumIdx(c),Math.max(0,end-n)),end-(n+3*(G.sumStep||20)),0);
+    h=fromUser(c.msgs.slice(start,end).filter(usable));
+  }else if(h.length>n+kh){
+    h=[...fromUser(h.slice(0,kh)),...fromUser(h.slice(-n))];
+  }else h=fromUser(h);
   h.forEach((m,i)=>{const isLast=i===h.length-1;
     if(m.role==="user"&&m.imgs&&m.imgs.length){
       if(visionNow&&isLast){out.push({role:"user",content:[{type:"text",text:(ut(m)||"请看图")+tail},...imgData.map(d=>({type:"image_url",image_url:{url:d}}))]})}
       else out.push({role:"user",content:(ut(m)+(m.imgText?`\n\n【这条消息附带 ${m.imgs.length} 张图片，识图 AI 提取的内容如下（图片本身你看不到，按这段文字理解）】\n${m.imgText}`:`\n[这条消息附了 ${m.imgs.length} 张图片，但没有识图结果，你看不到图片内容]`)).trim()+(isLast?tail:"")})
     }else out.push({role:m.role,content:(m.role==="user"?(isLast?ut(m)+tail:ut(m)):m.text)});
   });
-  return out}
+  return mergeChatTurns(out)}
+// Deleting messages or omitting a failed reply can leave adjacent turns of the same role.
+function mergeChatTurns(out){
+  const messages=[];
+  for(const message of out){
+    const previous=messages.at(-1);
+    if(previous?.role!==message.role){messages.push(message);continue}
+    if(typeof message.content==="string"&&typeof previous.content==="string"){
+      previous.content+="\n\n"+message.content;
+    }else{
+      const parts=content=>typeof content==="string"?[{type:"text",text:content}]:content;
+      previous.content=[...parts(previous.content),{type:"text",text:"\n\n"},...parts(message.content)];
+    }
+  }
+  return messages}
 function provOf(id){return (G.providers||[]).find(x=>x.id===id)||null}
 function keyOf(id){return (SEC.keys&&SEC.keys[id])||""}
 function isGem(k){return /generativelanguage\.googleapis\.com/i.test(k.base||"")}
@@ -1060,7 +1091,7 @@ function buildGroupMsgs(c,reply,extra){
   if(!msgs.length||msgs[0].role!=="user")msgs.unshift({role:"user",content:"（以下是群聊记录）"});
   if(msgs[msgs.length-1].role!=="user")msgs.push({role:"user",content:"（轮到你发言了）"});
   msgs[msgs.length-1].content+=tail;
-  return out.concat(msgs)}
+  return mergeChatTurns(out.concat(msgs))}
 async function groupRun(c,rounds){
   if(grpRun||!c||!c.grp)return;const g=c.grp;
   for(const m of g.members){const p=provOf(m.pid)||provOf(G.mainP);if(!p||!keyOf(p.id)){toast(`「${m.name}」用的接口还没填 API Key（设置→接口管理）`,3200);return}}
@@ -1497,7 +1528,8 @@ async function sendText(text,ids,files){
   await run(c,reply);
 }
 async function regen(){
-  const c=chat();if(!c||busy)return;const i=c.msgs.length-1;if(c.msgs[i].role!=="assistant")return;
+  const c=chat();if(!c||busy)return;const i=c.msgs.length-1;if(c.msgs[i]?.role!=="assistant")return;
+  if(!c.grp&&c.msgs[i-1]?.role!=="user")return toast("对应的提问已删除，请直接发一条新消息");
   const old=c.msgs[i],reply={id:uid(),role:"assistant",text:"",ts:Date.now()};if(old.from){reply.from=old.from;reply.fromName=old.fromName;reply.color=old.color}c.msgs[i]=reply;busy=true;render();busy=false;await run(c,reply);
 }
 async function resendWith(id,extra){
