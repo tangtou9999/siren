@@ -281,6 +281,18 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 #ta{order:1}#bImg{order:2}#bSend{order:3}
 .send{height:34px;min-width:56px;border-radius:6px;font-size:15px;padding:0 12px}
 .swp{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.swb{min-width:46px;height:38px;border-radius:8px;border:1.5px solid var(--line);font-size:12px;color:var(--sub);padding:0 6px}.swb.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+.rail,.rt{display:none!important}
+.plusp{display:none;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding:16px 8px 8px;border-top:1px solid var(--wxline);margin:8px -10px -8px;background:var(--wxbar)}
+.plusp.show{display:grid}
+.pi{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text)}
+.pi .pic{position:relative;width:58px;height:58px;border-radius:14px;background:var(--wxin);display:flex;align-items:center;justify-content:center}
+.pi .pic svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pi.on .pic{background:var(--accent);color:#fff}
+.pi small{font-size:12px;color:var(--sub)}
+.pbd{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--danger);color:#fff;font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+#bImg.on2{color:var(--accent)}
+.avrow{display:flex;justify-content:space-around;margin:6px 0 10px}.avrow small{display:block;color:var(--sub);margin-top:4px;font-size:12px}
 </style>
 </head>
 <body>
@@ -307,6 +319,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
       <textarea id="ta" rows="1" placeholder="问点什么…"></textarea>
       <button class="send" id="bSend">发送</button>
     </div>
+    <div class="plusp" id="plusPanel"></div>
     <div class="rail closed" id="rail"><div class="rtools" id="rtools">
       <button class="rb" id="bNew" aria-label="记事本"><svg viewBox="0 0 24 24" class="ic"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg></button>
       <button class="rb" id="bMem" aria-label="本窗口记忆"><svg viewBox="0 0 24 24" class="ic"><path d="M12 5.2C11.2 3.9 9.6 3.3 8.2 3.9 6.6 4.5 5.8 6.1 6.2 7.6 4.7 8.2 4 9.9 4.6 11.4 3.7 12.5 3.8 14.2 4.9 15.1 4.8 16.7 6 18 7.6 18.1 8.2 19.5 9.8 20.1 11.2 19.5L12 19V5.2Z"/><path d="M12 5.2c.8-1.3 2.4-1.9 3.8-1.3 1.6.6 2.4 2.2 2 3.7 1.5.6 2.2 2.3 1.6 3.8 .9 1.1.8 2.8-.3 3.7.1 1.6-1.1 2.9-2.7 3-.6 1.4-2.2 2-3.6 1.4L12 19"/><path d="M9 10.5c1 .2 1.8-.3 2-1.2M15 10.5c-1 .2-1.8-.3-2-1.2M9.2 14.2c1-.4 1.8 0 2.3.8M14.8 14.2c-1-.4-1.8 0-2.3.8"/></svg><span class="bd" id="mBd"></span></button>
@@ -329,7 +342,7 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
   <div id="dl"></div>
 </div>
 
-<input type="file" id="bgFile" accept="image/*" hidden>
+<input type="file" id="bgFile" accept="image/*" hidden><input type="file" id="avFile" accept="image/*" hidden>
 <div class="sheet tall" id="sGG">
   <div class="sh"><button id="ggCancel" class="btn">取消</button><span>新建群聊</span><span style="width:64px"></span></div>
   <div class="sb">
@@ -450,6 +463,9 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
   <div class="sh"><button id="cCancel" class="btn">取消</button><span>本窗口设置</span><button id="cClose" class="btn pri">完成</button></div>
   <div class="sb">
     <div class="f"><label>窗口名称</label><input id="cName" maxlength="40"></div>
+    <div class="f"><label>头像</label><div class="avrow"><div style="text-align:center"><div class="av big" id="cAvPrev"></div><small>AI（本窗口）</small></div><div style="text-align:center"><div class="av big" id="mAvPrev"></div><small>我（所有窗口）</small></div></div>
+      <div class="r2"><button type="button" class="btn" id="cAvUp">更换 AI 头像</button><button type="button" class="btn" id="mAvUp">更换我的头像</button></div>
+      <div class="r2" style="margin-top:6px"><button type="button" class="btn" id="cAvClr">移除 AI 头像</button><button type="button" class="btn" id="mAvClr">移除我的头像</button></div></div>
 
     <div class="sub2" style="margin-top:4px">② 窗口人设</div>
     <div class="f"><textarea id="cPersona" placeholder="例如：你是我的私人医生……只对这个窗口生效"></textarea>
@@ -650,7 +666,7 @@ function msgHTML(m){
   const memL=chat().mem||[];const mc=(m.mem||[]).map(id=>memL.find(x=>x.id===id)).filter(Boolean).map(x=>`<div class="memcard" data-mc="1">🧠 <b>已存入本窗口记忆</b>（点开查看 / 编辑）<br>${esc(x.text.replace(/\s+/g," ").slice(0,60))}${x.text.length>60?"…":""}</div>`).join("");
   const meta=`<div class="meta"><span>${fmt(m.ts)}</span><button data-cp="${m.id}">复制</button><button data-sn="${m.id}">存记事本</button><button data-more="${m.id}">⋯</button>${!isMe&&last&&!busy?`<button data-regen="${m.id}">↻ 重新生成</button>`:""}${!isMe&&!busy&&!m.from?`<button data-rr="${m.id}">↻＋提醒</button>`:""}</div>`;
   const gn=m.fromName?`<div class="gn" style="color:${m.color||"var(--sub)"}"><i style="background:${m.color||"#888"}">${esc(m.fromName.slice(0,1))}</i>${esc(m.fromName)}${m.tag?`<em style="font-style:normal;font-weight:500;font-size:11.5px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:0 5px">${esc(m.tag)}</em>`:""}</div>`:"";
-  const cc=chat(),av=isMe?`<div class="av me">我</div>`:(m.fromName&&cc.grp)?`<div class="av" data-av="${esc(m.from||"")}" style="background:${m.color||"#888"}">${esc(m.fromName.slice(0,1))}</div>`:`<div class="av" data-av="" style="background:${GCOL[[...String(cc.id)].reduce((a,x)=>a+x.charCodeAt(0),0)%GCOL.length]}">${esc(String(cc.title||"A").slice(0,1))}</div>`;
+  const cc=chat(),mb=(m.fromName&&cc.grp)?cc.grp.members.find(x=>x.id===m.from):null,av=isMe?`<div class="av me" data-avimg="${esc(G.myAv||"")}">我</div>`:(m.fromName&&cc.grp)?`<div class="av" data-av="${esc(m.from||"")}" data-avimg="${esc((mb&&mb.avImg)||"")}" style="background:${m.color||"#888"}">${esc(m.fromName.slice(0,1))}</div>`:`<div class="av" data-av="" data-avimg="${esc(cc.avImg||"")}" style="background:${GCOL[[...String(cc.id)].reduce((a,x)=>a+x.charCodeAt(0),0)%GCOL.length]}">${esc(String(cc.title||"A").slice(0,1))}</div>`;
   return `<div class="row ${isMe?"me":"ai"}" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span>${isMe?"":av}<div class="col">${gn}<div class="bub ${m.err?"err":""}"${m.color?` style="border-left:3px solid ${m.color}"`:""}>${imgs}${fl}${body||(busy&&!isMe?(m.status?`<span style="color:var(--sub)">${esc(m.status)}</span>`:'<span class="dots"><span></span><span></span><span></span></span>'):"")}</div>${mc}${thinkHTML(m)}${srcHTML(m)}${meta}</div>${isMe?av:""}</div>`}
 function srcHTML(m){return (m.srcs&&m.srcs.length)?`<div class="srcs">🌐 来源${m.srcs.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`).join("")}</div>`:""}
 async function fillImgs(root){for(const im of root.querySelectorAll("img[data-img]:not([src])")){const d=await getImg(im.dataset.img);if(d)im.src=d;else im.alt="图片已丢失"}}
@@ -658,7 +674,7 @@ function render(keepScroll){
   renderTop();const c=chat(),box=$("#msgs");const top=box.scrollTop,atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
   box.classList.toggle("sel",selMode);box.classList.add("wx");applyLook(c);
   if(!c||!c.msgs.length){box.innerHTML=`<div class="empty"><img src="icon-192.png" alt=""><b>深思</b>${hasKey()?"直接输入就行。":"先点右上角「⋯」，填好 API Key。"}<br>左下 ＋ 发图或文件　右侧栏：记事本 / 记忆 / 联网 / 常用提示词　☰ 窗口与搜索</div>`;return}
-  box.innerHTML=c.msgs.map((m,i)=>wxTm(m,c.msgs[i-1])+msgHTML(m)).join("");fillImgs(box);
+  box.innerHTML=c.msgs.map((m,i)=>wxTm(m,c.msgs[i-1])+msgHTML(m)).join("");fillAvs(box);fillImgs(box);
   if(keepScroll)box.scrollTop=top;else if(atBottom||!keepScroll)box.scrollTop=box.scrollHeight;
   $("#sN").textContent=`已选 ${picked.size}`;
 }
@@ -724,7 +740,7 @@ function fillGroupSel(sel,pref){sel.innerHTML=G.groups.map((g,i)=>`<option value
 function fillChips(sel,ch){const g=G.groups[+sel.value]||G.groups[0];ch.innerHTML=g&&g.items.length?g.items.map((t,i)=>`<button class="chip" data-q="${i}">${esc(t)}</button>`).join(""):'<span class="h">这个分组还是空的</span>'}
 function mountQuick(selId,chId,taId,clrId,pref){const sel=$(selId),ch=$(chId);fillGroupSel(sel,pref);fillChips(sel,ch);sel.onchange=()=>fillChips(sel,ch);ch.onclick=e=>{const i=e.target.dataset.q;if(i===undefined)return;const g=G.groups[+sel.value];const t=$(taId);t.value=(t.value.trim()?t.value.replace(/\s+$/,"")+"\n":"")+g.items[+i]};$(clrId).onclick=()=>{$(taId).value=""}}
 function fillTplSel(){const sel=$("#cTplSel");sel.innerHTML=G.winTpls.length?G.winTpls.map((t,i)=>`<option value="${i}">${esc(t.name)}</option>`).join(""):'<option value="">（还没有模板）</option>'}
-function fillChatSheet(){const c=chat();if(!c)return;fixChat(c);try{lookUI()}catch{}$("#cName").value=c.title;$("#cPersona").value=c.persona||"";$("#cUseG").checked=c.useG!==false;$("#cUseGR").checked=c.useGR!==false;$("#rMax").value=c.rules.max||0;$("#rBan").value=c.rules.ban||"";$("#rFirst").checked=!!c.rules.first;$("#rOut").checked=!!c.rules.out;$("#cFix").value=c.autoFix||"inherit";$("#cRemind").value=c.remind||"";mountQuick("#cGroup","#cChips","#cRemind","#cClrR",c.group);$("#cCtx").value=c.ctx;$("#cHead").value=c.head;$("#cTemp").value=c.temp;$("#cTopp").value=c.topp;fillTplSel()}
+function fillChatSheet(){const c=chat();if(!c)return;fixChat(c);try{lookUI();renderAvPrev()}catch{}$("#cName").value=c.title;$("#cPersona").value=c.persona||"";$("#cUseG").checked=c.useG!==false;$("#cUseGR").checked=c.useGR!==false;$("#rMax").value=c.rules.max||0;$("#rBan").value=c.rules.ban||"";$("#rFirst").checked=!!c.rules.first;$("#rOut").checked=!!c.rules.out;$("#cFix").value=c.autoFix||"inherit";$("#cRemind").value=c.remind||"";mountQuick("#cGroup","#cChips","#cRemind","#cClrR",c.group);$("#cCtx").value=c.ctx;$("#cHead").value=c.head;$("#cTemp").value=c.temp;$("#cTopp").value=c.topp;fillTplSel()}
 function readChatSheet(c){c.title=$("#cName").value.trim().slice(0,40)||"新窗口";c.persona=$("#cPersona").value;c.useG=$("#cUseG").checked;c.useGR=$("#cUseGR").checked;c.rules={max:Math.max(0,parseInt($("#rMax").value)||0),ban:$("#rBan").value.trim(),first:$("#rFirst").checked,out:$("#rOut").checked};c.autoFix=$("#cFix").value;c.remind=$("#cRemind").value;c.group=(G.groups[+$("#cGroup").value]||{}).name||"";c.ctx=numOr($("#cCtx").value,1,200);c.head=numOr($("#cHead").value,0,50);c.temp=numOr($("#cTemp").value,0,2,true);c.topp=numOr($("#cTopp").value,0.1,1,true)}
 $("#ttl").onclick=()=>{const c=chat();if(!c)return;if(c.grp){openGrp(c);return}fillChatSheet();show("#sChat")};
 $("#cCancel").onclick=closeAll;
@@ -783,7 +799,6 @@ function showImg(src){const d=document.createElement("div");d.style.cssText="pos
 /* ---------- 图片选择 / 输入框 ---------- */
 const FMAX=60000;
 const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+"MB":Math.max(1,Math.round(n/1024))+"KB";
-$("#bImg").onclick=()=>$("#fileAny").click();
 /* ---- docx：本地解压 + 取正文，不上传、不依赖任何库 ---- */
 async function inflateRaw(raw,max){const ds=new DecompressionStream("deflate-raw");const w=ds.writable.getWriter();w.write(raw).catch(()=>{});w.close().catch(()=>{});const rd=ds.readable.getReader(),ch=[];let tot=0;
   for(;;){const{done,value}=await rd.read();if(done)break;tot+=value.length;if(tot>max){rd.cancel().catch(()=>{});throw new Error("文档内容太大")}ch.push(value)}
@@ -1155,18 +1170,21 @@ function renderMC(){const c=chat();if(!c||!c.grp)return;const g=c.grp,body=$("#m
   const popts=cur=>`<option value="">跟随默认对话接口（${esc((provOf(G.mainP)||{}).name||"")}）</option>`+(G.providers||[]).map(p=>`<option value="${esc(p.id)}"${p.id===cur?" selected":""}>${esc(p.name)}${keyOf(p.id)?"":"（未填 Key）"}</option>`).join("");
   const m=mcId&&g.members.find(x=>x.id===mcId);
   if(!m){mcId=null;$("#mcTitle").textContent="群成员（"+g.members.length+"）";$("#mcSave").style.visibility="hidden";$("#mcClose").textContent="关闭";
-    body.innerHTML=g.members.map(x=>`<div class="mrow" data-mi="${esc(x.id)}"><div class="av" style="background:${x.color}">${esc(x.name.slice(0,1))}</div><div class="mt"><b>${esc(x.name)}</b><small>${esc((x.persona||"（没有人设）").replace(/\s+/g," ").slice(0,40))}</small></div><span class="chev">›</span></div>`).join("")+`<button class="btn" id="mcAdd" style="width:100%;margin-top:12px">＋ 添加成员</button><div class="h" style="margin-top:8px">点成员看人设卡片并修改。也可以在群里说「@管理员 把张三的人设改成……」「@管理员 再创建 5 个角色」。</div>`;return}
+    body.innerHTML=g.members.map(x=>`<div class="mrow" data-mi="${esc(x.id)}"><div class="av" data-avimg="${esc(x.avImg||"")}" style="background:${x.color}">${esc(x.name.slice(0,1))}</div><div class="mt"><b>${esc(x.name)}</b><small>${esc((x.persona||"（没有人设）").replace(/\s+/g," ").slice(0,40))}</small></div><span class="chev">›</span></div>`).join("")+`<button class="btn" id="mcAdd" style="width:100%;margin-top:12px">＋ 添加成员</button><div class="h" style="margin-top:8px">点成员看人设卡片并修改。也可以在群里说「@管理员 把张三的人设改成……」「@管理员 再创建 5 个角色」。</div>`;return}
   $("#mcTitle").textContent=m.name+" · 人设卡片";$("#mcSave").style.visibility="visible";$("#mcClose").textContent="返回";
-  body.innerHTML=`<div style="display:flex;justify-content:center;margin:6px 0 14px"><div class="av big" style="background:${m.color}">${esc(m.name.slice(0,1))}</div></div>
+  body.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 14px"><div class="av big" data-avimg="${esc(m.avImg||"")}" style="background:${m.color}">${esc(m.name.slice(0,1))}</div><div style="display:flex;gap:8px"><button type="button" class="btn" id="mcAvUp">更换头像</button><button type="button" class="btn" id="mcAvClr">移除</button></div></div>
    <div class="f"><label>昵称</label><input id="mcName" maxlength="12" value="${esc(m.name)}"></div>
    <div class="f"><label>人设（身份、背景、性格、说话方式、立场）</label><textarea id="mcPersona" style="min-height:240px">${esc(m.persona)}</textarea></div>
    <div class="f"><label>联网搜索（仅 DeepSeek 接口可用）</label><select id="mcWeb"><option value="">关闭</option><option value="on"${m.web==="on"?" selected":""}>开启</option></select></div>
    <div class="f"><label>用哪个接口</label><select id="mcPid">${popts(m.pid)}</select></div>
    <div class="r2"><div class="f"><label>模型名（留空用默认）</label><input id="mcModel" value="${esc(m.model)}" autocapitalize="off" autocorrect="off"></div><div class="f"><label>随机度（可选）</label><input id="mcTemp" type="number" min="0" max="2" step="0.1" value="${esc(m.temp)}" inputmode="decimal"></div></div>
    <button class="btn dan" id="mcDel" style="width:100%">把 ta 移出群</button>`}
+new MutationObserver(()=>fillAvs($("#mcBody"))).observe($("#mcBody"),{childList:true});
 $("#mcClose").onclick=()=>{if(mcId){mcId=null;renderMC()}else closeAll()};
 $("#mcBody").addEventListener("click",e=>{const c=chat();if(!c||!c.grp)return;const g=c.grp;
   const r=e.target.closest("[data-mi]");if(r){mcId=r.dataset.mi;renderMC();return}
+  if(e.target.id==="mcAvUp"){avPick(mcId);return}
+  if(e.target.id==="mcAvClr"){const m=g.members.find(x=>x.id===mcId);if(m&&m.avImg)setAv(mcId,"");return}
   if(e.target.id==="mcAdd"){if(g.members.length>=20)return toast("最多 20 个成员");let n=g.members.length+1,nm="新成员"+n;while(g.members.some(x=>x.name===nm))nm="新成员"+(++n);const m={id:uid(),name:nm,persona:"",pid:"",model:"",temp:"",web:"",color:GCOL[g.members.length%GCOL.length]};g.members.push(m);save();mcId=m.id;renderMC();return}
   if(e.target.id==="mcDel"){if(g.members.length<=2)return toast("群里至少要有 2 个成员");const m=g.members.find(x=>x.id===mcId);if(m&&confirm("把「"+m.name+"」移出群？（聊天记录保留）")){g.members=g.members.filter(x=>x.id!==mcId);save();mcId=null;renderMC();render(true)}}});
 $("#mcSave").onclick=()=>{const c=chat();if(!c||!c.grp||!mcId)return;const g=c.grp,m=g.members.find(x=>x.id===mcId);if(!m)return;
@@ -1200,6 +1218,32 @@ function applyLook(c){const box=$("#msgs");box.style.setProperty("--fs",((+(c&&c
   else if(bg.startsWith("img:")){box.style.background="";getImg(bg.slice(4)).then(d=>{const cc=chat();if(d&&((cc&&cc.bg)||G.bg||"")===bg)box.style.background=`#ededed url("${d}") center/cover no-repeat`})}
   else box.style.background=""}
 function syncSendVis(){const has=!!(ta.value.trim()||pending.length||pendingF.length||busy);$("#bSend").style.display=has?"":"none";$("#bImg").style.display=has?"none":""}
+/* ---------- 头像 / ＋ 功能面板 ---------- */
+const avCache=new Map();
+function avApply(el){const id=el.dataset.avimg;if(!id)return;const d=avCache.get(id);if(d){el.style.backgroundImage=`url("${d}")`;el.style.backgroundSize="cover";el.style.backgroundPosition="center";el.textContent=""}else getImg(id).then(x=>{if(x){avCache.set(id,x);if(el.isConnected)avApply(el)}})}
+function fillAvs(root){(root||document).querySelectorAll("[data-avimg]").forEach(el=>{if(el.dataset.avimg)avApply(el)})}
+function avSquare(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const S=160,cv=document.createElement("canvas");cv.width=cv.height=S;const x=cv.getContext("2d"),k=Math.min(im.width,im.height);x.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.88))};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("图片读不了"))};im.src=u})}
+let avWho=null;
+function avPick(w){if(w!=="me"&&w!=="c"&&!chat())return;avWho=w;$("#avFile").click()}
+function avTarget(w){const c=chat();return w==="me"?G:w==="c"?c:(c&&c.grp&&c.grp.members.find(m=>m.id===w))}
+function setAv(w,id){const o=avTarget(w);if(!o)return;const key=w==="me"?"myAv":"avImg";if(o[key])delImg(o[key]);o[key]=id||"";w==="me"?saveG():save();
+  if(mcId){const m=avTarget(mcId),p=$("#mcPersona");if(m&&p)m.persona=p.value}
+  render(true);try{renderAvPrev()}catch{};if(mcId||$("#sMC").classList.contains("show"))renderMC()}
+$("#avFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!avWho)return;try{const data=await avSquare(f),id=uid();await putImg(id,data);avCache.set(id,data);setAv(avWho,id);toast("头像已更换")}catch(er){toast(er.message||"头像处理失败")}};
+function renderAvPrev(){const c=chat();if(!c)return;const a=$("#cAvPrev"),b=$("#mAvPrev");
+  a.dataset.avimg=c.avImg||"";a.style.backgroundImage="";a.style.background=GCOL[[...String(c.id)].reduce((s,x)=>s+x.charCodeAt(0),0)%GCOL.length];a.textContent=String(c.title||"A").slice(0,1);
+  b.dataset.avimg=G.myAv||"";b.style.backgroundImage="";b.style.background="#5b7aa6";b.textContent="我";fillAvs($("#sChat"))}
+$("#cAvUp").onclick=()=>avPick("c");$("#cAvClr").onclick=()=>{const c=chat();if(c&&c.avImg)setAv("c","")};
+$("#mAvUp").onclick=()=>avPick("me");$("#mAvClr").onclick=()=>{if(G.myAv)setAv("me","")};
+/* ＋ 面板：原来右下角的功能栏全部收进来 */
+function plusItems(){const items=[{id:"#fileAny",t:"图片 / 文件",svg:'<svg viewBox="0 0 24 24" class="ic"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>'}];
+  document.querySelectorAll("#rtools .rb").forEach(b=>{const sv=b.querySelector("svg");items.push({id:"#"+b.id,t:b.getAttribute("aria-label")||"",svg:sv?sv.outerHTML:"",tg:b.id==="bThink"||b.id==="bWeb",on:b.classList.contains("on"),bd:b.id==="bMem"?((document.getElementById("mBd")||{}).textContent||""):""})});return items}
+function renderPlus(){$("#plusPanel").innerHTML=plusItems().map(x=>`<button class="pi${x.on?" on":""}" data-pi="${x.id}" data-tg="${x.tg?1:0}"><span class="pic">${x.svg}${x.bd?`<i class="pbd">${esc(x.bd)}</i>`:""}</span><small>${esc(x.t)}${x.tg?(x.on?"（开）":"（关）"):""}</small></button>`).join("")}
+function plusToggle(open){const p=$("#plusPanel");const o=open===undefined?!p.classList.contains("show"):open;if(o)renderPlus();p.classList.toggle("show",o);$("#bImg").classList.toggle("on2",o)}
+$("#bImg").onclick=()=>plusToggle();
+$("#plusPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pi]");if(!b)return;const t=document.querySelector(b.dataset.pi);if(!t)return;if(b.dataset.tg==="1"){t.click();setTimeout(renderPlus,60);return}plusToggle(false);t.click()});
+$("#ta").addEventListener("focus",()=>plusToggle(false));
+$("#msgs").addEventListener("click",()=>plusToggle(false));
 function openGrp(c){
   gdChat=c;gd=c?JSON.parse(JSON.stringify({mode:c.grp.mode||"debate",maxRetry:c.grp.maxRetry>=0?c.grp.maxRetry:2,title:c.title,topic:c.grp.topic||"",rounds:c.grp.rounds||1,order:c.grp.order||"fixed",auto:c.grp.auto!==false,members:c.grp.members})):{mode:"flow",maxRetry:2,title:"",topic:"",rounds:1,order:"fixed",auto:true,members:[{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[0]},{id:uid(),name:"",persona:"",pid:"",model:"",temp:"",color:GCOL[1]}]};
   $("#gTitle").textContent=c?"群设置":"新建群聊";$("#gpName").value=gd.title;$("#gTopic").value=gd.topic;$("#gRoundsS").value=gd.rounds;$("#gOrder").value=gd.order;$("#gAuto").checked=gd.auto;$("#gMode").value=gd.mode;$("#gMode").disabled=false;$("#gRetry").value=gd.maxRetry;normKinds();syncGMode();renderGMem();show("#sGrp")}
