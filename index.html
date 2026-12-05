@@ -264,6 +264,19 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .pv .pvb .f textarea,.pv .pvb .f select{background-color:var(--card)}
 .pv .dot{width:12px;height:12px;border-radius:50%;flex:none;align-self:center}
 
+.character-avatar{display:flex;align-items:center;gap:16px;margin:8px 0 16px}
+.avatar-actions{display:flex;flex-wrap:wrap;gap:6px}
+.persona-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+#personaHome textarea{min-height:clamp(160px,25vh,290px);line-height:1.6}
+#avatarPicker,#personaEditor{box-sizing:border-box;background:var(--bg);color:var(--text);border:0;padding:16px;border-radius:16px}
+#avatarPicker::backdrop,#personaEditor::backdrop{background:var(--mask)}
+#avatarPicker{width:min(92vw,480px);max-height:75dvh}
+#pickerImages{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:10px;margin-top:12px}
+#pickerImages .av{width:100%;height:auto;aspect-ratio:1}
+#pickerImages [aria-pressed=true]{outline:3px solid var(--accent);outline-offset:1px}
+#pickerImages .h{grid-column:1/-1}
+#personaEditor[open]{display:flex;flex-direction:column;inset:0;margin:auto;width:min(100%,860px);height:100%;height:100dvh;max-width:none;max-height:none;border-radius:0;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 12px)}
+#personaEditor textarea{flex:1;min-height:0;width:100%;resize:none;font:inherit;line-height:1.7;padding:12px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px}
 #avatarPoolList{display:flex;flex-wrap:wrap;gap:12px}
 #avatarPoolList:not(:empty){margin-top:12px}
 .pool-item{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:4px}.pool-item label{position:relative;display:block;margin:0}
@@ -427,12 +440,11 @@ html,body,#app{background:var(--navbg)}
   <div class="sh"><button id="gCancel" class="btn">取消</button><span>新建窗口</span><span style="width:64px"></span></div>
   <div class="sb">
     <div class="f"><label id="gReqL">你的一句话</label><textarea id="gReq" placeholder="一句话就行。例如：一个做了二十年的老出租车司机，嘴碎但心软。"></textarea><div class="h" id="gReqH">AI 会据此凭空设计一个新身份，并把下面的设置表全部填满，你确认后才会建窗口。</div></div>
-    <div class="f"><label>参考哪个窗口的风格（可不选）</label><select id="gSrc"></select><div class="h">选你的提词师窗口，会把它的设定当作额外要求一起参考；输出格式和质量要求仍以内置的为准。</div></div>
     <button class="btn pri" id="gGo" style="width:100%">生成身份并填满设置</button>
     <div class="h" id="gSt" style="font-size:12px;color:var(--sub);line-height:1.5;margin-top:10px;min-height:18px"></div>
     <div id="gOut" style="display:none">
       <div class="sub2">生成结果（每一项都可以直接改）</div>
-      <div class="r2"><span class="av big" id="gAvatarPreview"></span><button type="button" class="btn" id="gAvatarRoll">同类换一张</button></div>
+      <div class="r2"><span class="av big" id="gAvatarPreview"></span><div class="avatar-actions"><button type="button" class="btn" id="gAvLibrary">本地头像库</button><button type="button" class="btn" id="gAvatarRoll">同类换一张</button></div></div>
       <div class="f"><label for="gGender">人物性别</label><select id="gGender"><option value="">未指定</option><option>男</option><option>女</option><option>其他</option></select></div>
       <div class="f"><label>窗口名称</label><input id="gName" maxlength="40"></div>
       <div class="f"><label>窗口人设</label><textarea id="gPersona" style="min-height:200px"></textarea>
@@ -532,20 +544,25 @@ html,body,#app{background:var(--navbg)}
   <div class="sb"><div class="f"><textarea id="eText" style="min-height:42vh"></textarea><div class="h" id="eHint"></div></div></div>
 </div>
 
+<dialog id="avatarPicker" aria-labelledby="avatarPickerTitle">
+  <div class="persona-heading"><strong id="avatarPickerTitle">本地头像库</strong><button class="btn" type="button" id="pickerClose">关闭</button></div>
+  <select id="pickerCategory" aria-label="筛选头像"><option value="all">全部头像</option><option value="男">男头像</option><option value="女">女头像</option><option value="">未分类</option></select>
+  <div id="pickerImages"></div>
+</dialog>
+<dialog id="personaEditor" aria-labelledby="personaEditorTitle"><div class="persona-heading"><strong id="personaEditorTitle">窗口人设</strong><button class="btn" type="button" id="collapsePersona">收起</button></div></dialog>
 <div class="sheet tall" id="sChat">
   <div class="sh"><button id="cCancel" class="btn">取消</button><span>本窗口设置</span><button id="cClose" class="btn pri">完成</button></div>
   <div class="sb">
-    <div class="f"><label>窗口名称</label><input id="cName" maxlength="40"></div>
-    <div class="f"><label>头像</label><div class="avrow"><div style="text-align:center"><div class="av big" id="cAvPrev"></div><small>AI（本窗口）</small></div><div style="text-align:center"><div class="av big" id="mAvPrev"></div><small>我（所有窗口）</small></div></div>
-      <div class="f"><label for="cGender">人物性别</label><select id="cGender"><option value="">未指定</option><option>男</option><option>女</option><option>其他</option></select></div>
-      <button type="button" class="btn" id="cAvRoll">从同类头像换一张</button>
-      <div class="r2"><button type="button" class="btn" id="cAvUp">更换 AI 头像</button><button type="button" class="btn" id="mAvUp">更换我的头像</button></div>
-      <div class="r2" style="margin-top:6px"><button type="button" class="btn" id="cAvClr">移除 AI 头像</button><button type="button" class="btn" id="mAvClr">移除我的头像</button></div></div>
-
-    <div class="sub2" style="margin-top:4px">② 窗口人设</div>
-    <div class="f"><textarea id="cPersona" placeholder="例如：你是我的私人医生……只对这个窗口生效"></textarea>
+    <div class="character-avatar">
+      <button type="button" class="av big" id="cAvPrev" aria-label="从本地头像库选择人物头像"></button>
+      <div class="avatar-actions"><button type="button" class="btn" id="cAvLibrary">本地头像库</button><button type="button" class="btn" id="cAvRoll">同类换一张</button><button type="button" class="btn" id="cAvUp">上传照片</button><button type="button" class="btn" id="cAvClr">移除头像</button></div>
+    </div>
+    <div class="f"><label for="cName">窗口备注名</label><input id="cName" maxlength="40"></div>
+    <div class="f"><div class="persona-heading"><label for="cPersona">窗口人设</label><button class="btn" type="button" id="expandPersona">放大编辑</button></div>
+      <div id="personaHome"><textarea id="cPersona" placeholder="例如：你是我的私人医生……只对这个窗口生效"></textarea></div>
       <label class="chk"><input type="checkbox" id="cUseG"> 同时带上全局人设（叠加；冲突时以本窗口为准）</label></div>
 
+    <div class="f"><label for="cGender">人物性别</label><select id="cGender"><option value="">未指定</option><option>男</option><option>女</option><option>其他</option></select></div>
     <div class="f"><label for="cBubbleMode">回复气泡</label><select id="cBubbleMode"><option value="single">不分段 · 一个气泡</option><option value="natural">自然分段 · 气泡数随机</option></select><div class="h">自然分段会在一个意思讲完后换气泡。点「复制」可复制整条回复。</div></div>
     <div class="sub2">对话规则（和人设分开存，每次提问都带上）</div>
     <div class="r2"><div class="f"><label>字数上限（0=不限）</label><input id="rMax" type="number" min="0" inputmode="numeric"></div>
@@ -590,6 +607,7 @@ html,body,#app{background:var(--navbg)}
 <div class="sheet full" id="sSet">
   <div class="sh"><button id="sCancel2" class="btn">取消</button><span>设置</span><button id="sClose" class="btn pri">完成</button></div>
   <div class="sb">
+    <div class="card2"><div class="sub2">我的头像</div><div class="character-avatar"><div class="av big" id="mAvPrev">我</div><div class="avatar-actions"><button type="button" class="btn" id="mAvLibrary">本地头像库</button><button type="button" class="btn" id="mAvUp">上传照片</button><button type="button" class="btn" id="mAvClr">移除头像</button></div></div></div>
     <div class="card2">
       <div class="f"><label>对话用的接口</label><select id="uMainP"></select></div>
       <div class="f"><label>看图用的接口</label><select id="uVisP"></select></div>
@@ -614,6 +632,9 @@ html,body,#app{background:var(--navbg)}
         <div class="f"><label>全局强化提醒（可选，每次提问都附上）</label><textarea id="uRemind" style="min-height:70px" placeholder="例如：用简体中文回答，先给结论。"></textarea></div>
         <div class="f"><label>强化提醒的快捷插入</label><div class="r2"><select id="uGroup"></select><button class="btn" id="uClrR">清空</button></div><div class="chips" id="uChips" style="margin-top:8px"></div></div>
         <div class="f"><label for="uAdminPersona">群管理员默认人设</label><textarea id="uAdminPersona" placeholder="新群管理员的身份、语气和做事方式"></textarea><div class="h">建群时复制到新群。之后可直接在群里说「管理员，把你的人设改成……」。</div></div>
+        <div class="f"><label for="uWriterPersona">提词师人设</label><textarea id="uWriterPersona" placeholder="写下你希望提词师怎样设计人物、写提示词"></textarea><div class="h">新建窗口、建群和修改群成员人设时使用。</div></div>
+        <div class="f"><label for="uWriterSource">提词师参考的窗口或模板</label><select id="uWriterSource"></select><button type="button" id="writerCopy" class="btn" hidden>复制设定并独立使用</button></div>
+        <button type="button" class="btn" id="writerCreate">保存设置并新建人物</button>
         <div class="f"><label for="avatarPoolFiles">新人物头像库</label><div class="h">先选分类再上传，可多选。也可以全传到「未分类」，看图勾选多张后一起分类。</div>
           <select id="avatarCategory" aria-label="头像库分类"><option value="">未分类</option><option value="男">男头像</option><option value="女">女头像</option></select>
           <input type="file" id="avatarPoolFiles" accept="image/*" multiple hidden>
@@ -621,7 +642,6 @@ html,body,#app{background:var(--navbg)}
           <div id="avatarPoolList"></div>
           <div id="avatarMove" hidden></div>
         </div>
-        <div class="f"><label for="uWriterSource">写群成员人设时参考</label><select id="uWriterSource"></select><div class="h">可选提词师窗口或模板。建群、加人、改人设时使用其中的人设、提醒和回复规则。</div></div>
       </div>
     </details>
 
@@ -1509,18 +1529,37 @@ function writerSources(){
   });
   return chats.concat(templates);
 }
+const DEFAULT_WRITER="你是我的提词师，负责创建和修改人物。按我给的身份、性别、关系和场景设计角色，把性格写成具体的说话习惯和行为。修改时保留我已经定好的部分。";
+function writerProfileText(profile){
+  return profile?[persona(profile),remind(profile),rulesText(profile)].filter(Boolean).join("\n"):"";
+}
+function writerContext(reference){
+  const profile=reference||writerSources().find(x=>x.key===G.writerSource)?.profile;
+  return [G.writerPersona??DEFAULT_WRITER,writerProfileText(profile)].filter(Boolean).join("\n");
+}
+function syncWriterCopy(){
+  $("#writerCopy").hidden=!writerSources().some(x=>x.key===$("#uWriterSource").value);
+}
+$("#uWriterSource").onchange=syncWriterCopy;
+$("#writerCopy").onclick=()=>{
+  const source=writerSources().find(x=>x.key===$("#uWriterSource").value);
+  const text=writerProfileText(source?.profile);
+  if(!text)return toast("这个来源还没有人设、提醒或回复规则");
+  const field=$("#uWriterPersona"),base=field.value.trim();
+  if(!base.includes(text))field.value=[base,text].filter(Boolean).join("\n\n");
+  $("#uWriterSource").value="";syncWriterCopy();toast("已复制，点「完成」保存");
+};
 function fillWriterSource(){
   const select=$("#uWriterSource"),sources=writerSources();
-  select.replaceChildren(new Option("使用本群管理员", ""));
+  select.replaceChildren(new Option("仅使用提词师人设", ""));
   for(const item of sources)select.add(new Option(item.label,item.key));
-  if(G.writerSource&&!sources.some(s=>s.key===G.writerSource))select.add(new Option("原来源已删除，当前使用本群管理员",G.writerSource));
-  select.value=G.writerSource||"";
+  if(G.writerSource&&!sources.some(s=>s.key===G.writerSource))select.add(new Option("原参考来源已删除，沿用提词师人设",G.writerSource));
+  select.value=G.writerSource||"";syncWriterCopy();
 }
 function personaEditorContext(c){
   const admin=c?.grp?.adminPersona??G.adminPersona??DEFAULT_ADMIN;
   const shared=c?persona(c):G.persona;
-  const writer=G.writerSource&&writerSources().find(x=>x.key===G.writerSource)?.profile;
-  const style=writer?[persona(writer),remind(writer),rulesText(writer)].filter(Boolean).join("\n"):"";
+  const style=writerContext();
   return ["【管理员自己的工作要求】"+admin,
     c?.grp?.topic?"【群背景】"+c.grp.topic:"",
     shared?"【群内共用设定】"+shared:"",
@@ -1902,7 +1941,7 @@ function renderMC(){const c=chat();if(!c||!c.grp)return;const g=c.grp,body=$("#m
   if(!m){mcId=null;$("#mcTitle").textContent="群成员（"+groupSize(g)+"）";$("#mcSave").style.visibility="hidden";$("#mcClose").textContent="关闭";
     body.innerHTML='<div class="mrow"><div class="mt"><b>我</b><small>群主</small></div></div><div class="mrow"><div class="mt"><b>管理员</b><small>群管理助手</small></div></div>'+g.members.map(x=>`<div class="mrow" data-mi="${esc(x.id)}"><div class="av" data-avimg="${esc(x.avImg||"")}" style="background:${x.color}">${esc(avatarName(x.name))}</div><div class="mt"><b>${esc(x.name)}</b><small>${esc((x.persona||"（没有人设）").replace(/\s+/g," ").slice(0,40))}</small></div><span class="chev">›</span></div>`).join("")+`<button class="btn" id="mcAdd" style="width:100%;margin-top:12px">＋ 添加成员</button><div class="h" style="margin-top:8px">点成员看人设卡片并修改。也可以在群里说「@管理员 把张三的人设改成……」「@管理员 再创建 5 个角色」。</div>`;return}
   $("#mcTitle").textContent=m.name+" · 人设卡片";$("#mcSave").style.visibility="visible";$("#mcClose").textContent="返回";
-  body.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 14px"><div class="av big" data-avimg="${esc(m.avImg||"")}" style="background:${m.color}">${esc(avatarName(m.name))}</div><div style="display:flex;gap:8px"><button type="button" class="btn" id="mcAvUp">上传头像</button><button type="button" class="btn" id="mcAvRoll">同类换一张</button><button type="button" class="btn" id="mcAvClr">移除</button></div></div>
+  body.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 14px"><div class="av big" data-avimg="${esc(m.avImg||"")}" style="background:${m.color}">${esc(avatarName(m.name))}</div><div class="avatar-actions"><button type="button" class="btn" id="mcAvLibrary">本地头像库</button><button type="button" class="btn" id="mcAvUp">上传头像</button><button type="button" class="btn" id="mcAvRoll">同类换一张</button><button type="button" class="btn" id="mcAvClr">移除</button></div></div>
    <div class="f"><label>昵称</label><input id="mcName" maxlength="12" value="${esc(m.name)}"></div>
    <div class="f"><label for="mcGender">角色性别（可选）</label><select id="mcGender"><option value="">按人设</option><option value="男">男</option><option value="女">女</option><option value="其他">其他</option></select></div>
    <details class="f"><summary>查看此成员使用的公共设定</summary><p><b>全局人设</b></p><div style="white-space:pre-wrap">${esc(c.useG===false?"本群已关闭全局人设":G.persona||"尚未填写")}</div><p><b>窗口人设</b></p><div style="white-space:pre-wrap">${esc(c.persona||"尚未填写")}</div><p><b>群背景</b></p><div style="white-space:pre-wrap">${esc(g.topic||"尚未填写")}</div></details>
@@ -1916,6 +1955,10 @@ new MutationObserver(()=>fillAvs($("#mcBody"))).observe($("#mcBody"),{childList:
 $("#mcClose").onclick=()=>{if(mcId){mcId=null;renderMC()}else closeAll()};
 $("#mcBody").addEventListener("click",e=>{const c=chat();if(!c||!c.grp)return;const g=c.grp;
   const r=e.target.closest("[data-mi]");if(r){mcId=r.dataset.mi;renderMC();return}
+  if(e.target.id==="mcAvLibrary"){
+    const m=g.members.find(x=>x.id===mcId);
+    openAvatarPicker($("#mcGender").value,m.avImg,id=>setAv(m.id,id));return;
+  }
   if(e.target.id==="mcAvRoll"){
     const m=g.members.find(x=>x.id===mcId),gender=$("#mcGender").value;
     const id=nextPoolAvatar(m,g.members,gender);
@@ -2075,13 +2118,50 @@ function avSquare(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f)
 let avWho=null;
 function avPick(w){if(w!=="me"&&w!=="c"&&!chat())return;avWho=w;$("#avFile").click()}
 function avTarget(w){const c=chat();return w==="me"?G:w==="c"?c:(c&&c.grp&&c.grp.members.find(m=>m.id===w))}
-function setAv(w,id){const o=avTarget(w);if(!o)return;const key=w==="me"?"myAv":"avImg";const old=o[key];o[key]=id||"";releaseAvatar(old);w==="me"?saveG():save();
-  if(mcId){const m=avTarget(mcId),p=$("#mcPersona");if(m&&p)m.persona=p.value}
-  render(true);try{renderAvPrev()}catch{};if(mcId||$("#sMC").classList.contains("show"))renderMC()}
+function setAv(w,id){
+  const o=avTarget(w);if(!o)return;
+  const key=w==="me"?"myAv":"avImg",old=o[key];
+  if(w==="me"&&!jset(KG,{...jget(KG,{}),myAv:id||""}))return;
+  o[key]=id||"";releaseAvatar(old);if(w!=="me")save();
+  render(true);renderAvPrev();renderMyAvatar();
+  if(w===mcId&&$("#sMC").classList.contains("show")){
+    const el=$("#mcBody .av");el.dataset.avimg=id;el.style.backgroundImage="";el.textContent=avatarName(o.name);avApply(el);
+  }
+}
 $("#avFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!avWho)return;try{const data=await avSquare(f),id=uid();await putImg(id,data);avCache.set(id,data);setAv(avWho,id);toast("头像已更换")}catch(er){toast(er.message||"头像处理失败")}};
-function renderAvPrev(){const c=chat();if(!c)return;const a=$("#cAvPrev"),b=$("#mAvPrev");
-  a.dataset.avimg=c.avImg||"";a.style.backgroundImage="";a.style.background=GCOL[[...String(c.id)].reduce((s,x)=>s+x.charCodeAt(0),0)%GCOL.length];a.textContent=avatarName(c.title||"A");
-  b.dataset.avimg=G.myAv||"";b.style.backgroundImage="";b.style.background="#5b7aa6";b.textContent="我";fillAvs($("#sChat"))}
+function renderAvPrev(){const c=chat();if(!c)return;const a=$("#cAvPrev");
+  a.dataset.avimg=c.avImg||"";a.style.background=GCOL[[...String(c.id)].reduce((s,x)=>s+x.charCodeAt(0),0)%GCOL.length];a.textContent=avatarName(c.title||"A");avApply(a);
+}
+function renderMyAvatar(){const b=$("#mAvPrev");b.dataset.avimg=G.myAv||"";b.style.background="#5b7aa6";b.textContent="我";avApply(b)}
+let pickerApply=null,pickerCurrent="";
+function openAvatarPicker(gender,current,apply){
+  pickerApply=apply;pickerCurrent=current||"";
+  $("#pickerCategory").value=avatarCategory(gender)||"all";
+  renderPickerImages();$("#avatarPicker").showModal();
+}
+function renderPickerImages(){
+  const filter=$("#pickerCategory").value;
+  const ids=(G.avatarPool||[]).filter(id=>filter==="all"||(G.avatarCategories?.[id]||"")===filter);
+  const grid=$("#pickerImages");
+  grid.innerHTML=ids.length?ids.map((id,i)=>`<button class="av" type="button" data-avimg="${esc(id)}" aria-pressed="${id===pickerCurrent}" aria-label="选择第 ${i+1} 张头像"></button>`).join(""):'<div class="h">这里没有头像。可在设置 → 人设与提醒 → 新人物头像库上传。</div>';
+  fillAvs(grid);
+}
+$("#pickerCategory").onchange=renderPickerImages;
+$("#pickerClose").onclick=()=>$("#avatarPicker").close();
+$("#avatarPicker").onclose=()=>{pickerApply=null};
+$("#pickerImages").onclick=e=>{
+  const id=e.target.closest("[data-avimg]")?.dataset.avimg;
+  if(!id||!pickerApply)return;
+  pickerApply(id);$("#avatarPicker").close();
+};
+$("#cAvLibrary").onclick=$("#cAvPrev").onclick=()=>openAvatarPicker($("#cGender").value,chat().avImg,id=>setAv("c",id));
+$("#mAvLibrary").onclick=()=>openAvatarPicker("",G.myAv,id=>setAv("me",id));
+$("#gAvLibrary").onclick=()=>{const el=$("#gAvatarPreview");openAvatarPicker($("#gGender").value,el.dataset.avimg,id=>{el.dataset.avimg=id;avApply(el)})};
+$("#expandPersona").onclick=()=>{
+  const editor=$("#personaEditor");editor.append($("#cPersona"));editor.showModal();$("#cPersona").focus();
+};
+$("#collapsePersona").onclick=()=>$("#personaEditor").close();
+$("#personaEditor").onclose=()=>{$("#personaHome").append($("#cPersona"));$("#expandPersona").focus()};
 $("#cAvRoll").onclick=()=>{
   const c=chat(),gender=$("#cGender").value,id=nextPoolAvatar(c,S.chats,gender);
   if(!id)return toast(noAvatarMessage(gender));
@@ -2349,7 +2429,7 @@ async function sendText(text,ids,files){
   const c=chat()||newChat();
   const writer=G.writerSource==="chat:"+c.id||G.genSrc===c.id||/提词师|提示词师/.test(c.title);
   if(!c.grp&&writer&&!ids?.length&&!files?.length&&/^(?:请|麻烦|你|帮我|给我)*(?:生成|新建|创建|建)(?:一个|一位|一名|个).*(?:角色|人物|人设|窗口|秘书|助理|[男女]生|[男女]性)/u.test(text.trim())){
-    openGen();$("#gSrc").value=c.id;$("#gReq").value=text;$("#gGo").click();return;
+    openGen(c);$("#gReq").value=text;$("#gGo").click();return;
   }
   const m={id:uid(),role:"user",text,imgs:ids,files:files||[],ts:Date.now()};
   if(c.grp&&!ids?.length&&!files?.length){
@@ -2421,7 +2501,7 @@ function refreshSums(){const g=id=>$("#"+id);const m=dP.find(x=>x.id===$("#uMain
   g("sumTp").textContent=G.groups.length+" 组 · "+G.groups.reduce((n,x)=>n+x.items.length,0)+" 条";
   g("sumWt").textContent=G.winTpls.length?G.winTpls.length+" 个模板":"还没有模板";
   g("sumLk").textContent=(pinPlain!==null?"应用锁已开":"应用锁未开")}
-function loadSetUI(){renderAvatarPool();try{renderPtable()}catch{}try{lookUI()}catch{}dP=(G.providers||[]).map(x=>({id:x.id,name:x.name,base:x.base,model:x.model,key:keyOf(x.id)}));optsP($("#uMainP"),false,G.mainP);optsP($("#uVisP"),true,G.visP);renderPv();$("#uWeb").checked=!!G.web;$("#uThink").checked=!!G.think;$("#uSumAuto").checked=G.sumAuto!==false;$("#uSumStep").value=G.sumStep||20;$("#uSumMax").value=G.sumMax||1500;$("#uWebModel").value=G.webModel||"deepseek-flash";$("#uAdminPersona").value=G.adminPersona??DEFAULT_ADMIN;fillWriterSource();$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt();refreshSums()}
+function loadSetUI(){renderMyAvatar();renderAvatarPool();try{renderPtable()}catch{}try{lookUI()}catch{}dP=(G.providers||[]).map(x=>({id:x.id,name:x.name,base:x.base,model:x.model,key:keyOf(x.id)}));optsP($("#uMainP"),false,G.mainP);optsP($("#uVisP"),true,G.visP);renderPv();$("#uWeb").checked=!!G.web;$("#uThink").checked=!!G.think;$("#uSumAuto").checked=G.sumAuto!==false;$("#uSumStep").value=G.sumStep||20;$("#uSumMax").value=G.sumMax||1500;$("#uWebModel").value=G.webModel||"deepseek-flash";$("#uWriterPersona").value=G.writerPersona??DEFAULT_WRITER;$("#uAdminPersona").value=G.adminPersona??DEFAULT_ADMIN;fillWriterSource();$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt();refreshSums()}
 $("#pvEd").oninput=e=>{const t=e.target,i=t.dataset.pi;if(i===undefined)return;dP[+i][t.dataset.pf]=t.value;if(t.dataset.pf==="name"||t.dataset.pf==="key")keepSel();const sm=t.closest(".pv").querySelector("summary");sm.querySelector("b").textContent=dP[+i].name||"未命名";sm.querySelector("small").textContent=dP[+i].model||"";refreshSums()};
 $("#pvEd").onclick=async e=>{
   const pm=e.target.dataset.pmodels,ps=e.target.dataset.pset;
@@ -2447,7 +2527,7 @@ $("#bSet").onclick=()=>{loadSetUI();snapG=JSON.stringify({g:G.groups,w:G.winTpls
 $("#sCancel2").onclick=cancelSet;
 $("#sClose").onclick=async()=>{
   for(const x of dP){x.name=(x.name||"").trim()||"未命名";x.base=(x.base||"").trim();x.model=(x.model||"").trim();x.key=(x.key||"").trim();if(!/^https:\/\//i.test(x.base)){toast(`「${x.name}」的接口地址必须以 https:// 开头`);return}}
-  G.writerSource=$("#uWriterSource").value;G.adminPersona=$("#uAdminPersona").value.trim();G.persona=$("#uPersona").value;G.remind=$("#uRemind").value;
+  G.writerPersona=$("#uWriterPersona").value.trim();G.writerSource=$("#uWriterSource").value;delete G.genSrc;G.adminPersona=$("#uAdminPersona").value.trim();G.persona=$("#uPersona").value;G.remind=$("#uRemind").value;
   G.ctx=Math.min(200,Math.max(1,parseInt($("#uCtx").value)||DEF.ctx));G.head=Math.min(50,Math.max(0,parseInt($("#uHead").value)||0));
   const t=parseFloat($("#uTemp").value);G.temp=isNaN(t)?DEF.temp:Math.min(2,Math.max(0,t));const tp=parseFloat($("#uTopp").value);G.topp=isNaN(tp)?DEF.topp:Math.min(1,Math.max(0.1,tp));G.autoFix=$("#uFix").checked;G.copyBox=$("#uCopy").checked;G.streamMode=$("#uStream").value;G.follow=$("#uFollow").checked;
   G.web=$("#uWeb").checked;G.think=$("#uThink").checked;G.sumAuto=$("#uSumAuto").checked;G.sumStep=Math.min(200,Math.max(6,parseInt($("#uSumStep").value)||20));G.sumMax=Math.min(6000,Math.max(300,parseInt($("#uSumMax").value)||1500));G.webModel=$("#uWebModel").value.trim()||"deepseek-flash";
@@ -2461,7 +2541,7 @@ $("#dExp").onclick=async()=>{toast("正在打包…");const imgs={},ids=avatarIm
 $("#dImp").onclick=()=>$("#impFile").click();
 $("#impFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());if(!j.state||!Array.isArray(j.state.chats))throw 0;if(!confirm("导入会覆盖当前全部窗口和设置（API Key 不变）。继续？"))return;S=j.state;if(j.settings)G=Object.assign({},DEF,j.settings);migrate();if(!S.chats.length)newChat();S.chats.forEach(fixChat);S.cur=S.chats.find(c=>c.id===S.cur)?S.cur:S.chats[0].id;if(Array.isArray(j.notes)){N=j.notes.filter(x=>x&&typeof x.text==="string").map(x=>({id:String(x.id||uid()),text:x.text,ts:+x.ts||Date.now()}));saveNotes()}avCache.clear();for(const id in (j.imgs||{}))await putImg(id,j.imgs[id]);save();saveG();render();loadSetUI();toast("导入完成")}catch{toast("这不是有效的备份文件")}};
 $("#dClear").onclick=async()=>{if(!confirm("清除这台设备上的全部窗口、设置和 API Key？无法恢复。"))return;if(!confirm("再确认一次：真的全部清除？"))return;[KS,KG,KP,KL,KN].forEach(k=>LS.removeItem(k));try{const d=await db();d.close();indexedDB.deleteDatabase("pai_img")}catch{}location.reload()};
-function migrate(){G.avatarPool=Array.isArray(G.avatarPool)?[...new Set(G.avatarPool.filter(id=>typeof id==="string"&&id))]:[];if(!Array.isArray(G.groups)){const old=Array.isArray(G.tpls)?G.tpls:[];G.groups=[{name:"默认",items:old.length?old.map(String):DEF.groups[0].items.slice()}]}delete G.tpls;if(!Array.isArray(G.winTpls))G.winTpls=[];G.groups=G.groups.filter(g=>g&&typeof g.name==="string").map(g=>({name:g.name,items:Array.isArray(g.items)?g.items.map(String):[]}));if(!G.groups.length)G.groups=JSON.parse(JSON.stringify(DEF.groups));G.winTpls.forEach(t=>{if(!t.rules)t.rules=defRules()});migrateProv()}
+function migrate(){if(!G.writerSource&&G.genSrc)G.writerSource="chat:"+G.genSrc;G.avatarPool=Array.isArray(G.avatarPool)?[...new Set(G.avatarPool.filter(id=>typeof id==="string"&&id))]:[];if(!Array.isArray(G.groups)){const old=Array.isArray(G.tpls)?G.tpls:[];G.groups=[{name:"默认",items:old.length?old.map(String):DEF.groups[0].items.slice()}]}delete G.tpls;if(!Array.isArray(G.winTpls))G.winTpls=[];G.groups=G.groups.filter(g=>g&&typeof g.name==="string").map(g=>({name:g.name,items:Array.isArray(g.items)?g.items.map(String):[]}));if(!G.groups.length)G.groups=JSON.parse(JSON.stringify(DEF.groups));G.winTpls.forEach(t=>{if(!t.rules)t.rules=defRules()});migrateProv()}
 
 /* ---------- 本窗口记忆 ---------- */
 let memId=null,noteId=null;
@@ -2517,11 +2597,14 @@ const GFMT=[
 "【随机度】","temperature：0到2之间的小数｜top_p：0.1到1之间的小数",
 "【全局叠加】","带上全局人设：是 或 否｜带上全局强化提醒：是 或 否"
 ].join("\n");
-function fillGenSrc(){const sel=$("#gSrc");const cur=G.genSrc||"";
-  sel.innerHTML='<option value="">不参考（推荐）</option>'+sorted().map(c=>`<option value="${c.id}">${esc(c.title)}</option>`).join("");sel.value=S.chats.some(c=>c.id===cur)?cur:""}
-$("#gSrc").onchange=()=>{G.genSrc=$("#gSrc").value;saveG()};
+let genReference=null;
+$("#writerCreate").onclick=async()=>{
+  if(busy)return toast("先停止当前回复");
+  await $("#sClose").onclick();
+  if(!$("#sSet").classList.contains("show"))openGen();
+};
 function setGenUI(){$("#gGo").textContent=gBusy?"停止":(gHist.length?"按新要求重写":"生成身份并填满设置");$("#gGo").classList.toggle("dan",gBusy);$("#gReqL").textContent=gHist.length?"想怎么调整？写在这里":"你的一句话"}
-function openGen(){if(busy)return toast("AI 正在回复，先停止或等它回完");gHist=[];$("#gOut").style.display="none";$("#gReq").value="";$("#gSt").textContent="";setGenUI();fillGenSrc();show("#sGen")}
+function openGen(reference=null){if(busy)return toast("AI 正在回复，先停止或等它回完");gHist=[];$("#gOut").style.display="none";$("#gReq").value="";$("#gSt").textContent="";setGenUI();genReference=reference||S.chats.find(c=>c.id===G.genSrc)||null;show("#sGen")}
 $("#gCancel").onclick=()=>{gCtrl&&gCtrl.abort();closeAll()};
 function yn(v,def){if(!v)return def;if(/^\s*(不|否|关|no|off|false)/i.test(v))return false;if(/^\s*(允许|是|开|可以|要|带上|on|yes|true)/i.test(v))return true;return def}
 function parseWin(t){
@@ -2563,8 +2646,7 @@ $("#gGo").onclick=async()=>{
   if(!req)return toast("先写一句话");
   const k=cfg(false);if(!k.key)return toast("请先在 ⚙︎ 设置里填写 API Key");
   const url=k.base.replace(/\/+$/,"")+"/chat/completions";if(!/^https:\/\//i.test(url))return toast("接口地址必须以 https:// 开头");
-  const src=S.chats.find(c=>c.id===$("#gSrc").value);const sp=src?persona(src):"",rm=src?remind(src):"";
-  const sys=GSPEC+(sp||rm?"\n\n【用户自己的提词师设定：当作风格与偏好的额外要求一起参考；若与上面的设计要求或输出格式冲突，以上面为准】\n"+sp+(rm?"\n（该窗口的强化提醒："+rm+"）":""):"")+"\n\n"+GFMT;
+  const sys=[GSPEC,"【提词师的工作设定】"+writerContext(genReference),"按用户本轮要求和提词师的设定设计人物，并使用下列字段交付。",GFMT].join("\n\n");
   gHist.push({role:"user",content:req});const last=gHist.length-1;
   const msgs=[{role:"system",content:sys},...gHist.map((m,i)=>i===last?{role:"user",content:(last===0?"【用户的一句话】\n"+m.content+"\n\n请据此设计一个全新的身份，并把所有栏目全部填满。":"【修改要求：请在上一版的基础上改，并重新输出全部栏目】\n"+m.content)}:m)];
   gBusy=true;gCtrl=new AbortController();setGenUI();$("#gSt").textContent="生成中，人设比较长，可能要十几秒…";
