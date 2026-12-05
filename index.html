@@ -196,6 +196,10 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .pv>summary::after{content:"";margin-left:auto;align-self:center;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(-45deg);transition:transform .2s}
 .pv[open]>summary::after{transform:rotate(45deg)}
 .pv>summary small{color:var(--sub);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gMem summary{align-items:center}
+#gMem summary>b{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gMem summary>small{flex:1 1 0}
+#gMem summary::after{flex:none}
 .pv .pvb{padding:4px 12px 12px;border-top:1px solid var(--line)}
 .pv .pvb .f input{background-color:var(--card)}
 #pvAdd{width:100%}
@@ -1305,7 +1309,8 @@ async function groupDecision(messages,tokens,c,kind,valid,failure){
   }
   throw Error(failure);
 }
-const OPINION_HINT="按自己的身份、经历和说话习惯，直接说你对当前话题的看法。群主指定的字数、格式和任务优先。";
+const CONVERSATION_STYLE="结合当前话题和上文判断对方想聊到什么程度。闲聊自然接话，简单事实直接答。对方拿现实问题来商量、说出难处、请你拿主意，或在已有讨论里追问时，就用他给出的具体条件把事情往前推：说说你的判断和理由，遇到真实取舍就讲清楚差别，需要行动时给一个可落地的做法。例如在讨论预算时问「那先做哪个」，就结合刚谈过的预算给出选择和依据。内容说到足以帮他做判断就停。沿用角色口吻和明确的篇幅要求，平时话少的人也可以把正事讲透。";
+const OPINION_HINT="按自己的身份、经历和说话习惯，说出自己的判断，结合群主提到的具体情况说明依据。群主指定的字数、格式和任务优先。";
 function asksGroupOpinion(text){
   const t=text.trim().replace(/[。？！!?吧呀呢啊\s]+$/u,"").replace(/\s+/gu,"");
   const invite=/^(?:请|麻烦)?(?:让|请)?(?:大家|各位|你们(?:俩|两个)?|他们|她们|所有人|全员|每个人)?[，,]?(?:都|分别|各自|也|来|各)*(?:说一说|说说|说下|谈一谈|谈谈|聊一聊|聊聊|讲一讲|讲讲|提一提|提提|分享一下|分享)(?:看|一下)?(?:你们|他们|大家|各自|自己|每个人)?的?(?:想法|意见|看法|建议|观点)$/u;
@@ -1396,7 +1401,7 @@ async function groupRun(c,rounds){
           for(const m of speakers){
             if(grpStop)break;
             if(turn.attendance){c.msgs.push({id:uid(),role:"assistant",text:"到",ts:Date.now(),from:m.id,fromName:m.name,color:m.color});continue}
-            await grpSay(c,m,null,null,{privateTo:ui.privateTo,turnId:turn.discussion?"":ui.id,ignorePeers,hint:turn.opinion?OPINION_HINT:turn.discussion?"指出你回应的是哪个具体判断，并给出新依据、取舍或可执行的建议；同意也说明理由，不重复夸奖。":"用自己平时说话的方式完成群主这次交代的事。问候、事实题和报到直接简答。只在对方需要时展开理由，遵守指定的回复格式。"});
+            await grpSay(c,m,null,null,{privateTo:ui.privateTo,turnId:turn.discussion?"":ui.id,ignorePeers,hint:turn.opinion?OPINION_HINT:turn.discussion?"指出你回应的是哪个具体判断，并给出新依据、取舍或可执行的建议；同意也说明理由，不重复夸奖。":"用自己平时说话的方式完成群主这次交代的事。按群主指定的格式作答，讨论正事时把判断说具体。"});
           }
           if(turn.attendance){c.updated=Date.now();save()}
         }
@@ -1734,7 +1739,7 @@ async function planFlow(c,g,text){
   if(!j&&invitesDialogue(g,instruction))j=simpleDialogue(g,instruction);
   const local=!!j;
   if(!local){
-  const sys=adminInstructions(c)+"\n日常对话的 say 按群主的要求和你的人设自然回应。操作完成时简短交代结果；群主问原因、做法或需要成稿时，把需要的信息说完整。\n要现有成员像平时一样相互聊天、一人一句、继续聊项目时，用 dialogue 步骤，who 按说话顺序列出成员，rounds 是每人发言的次数，没说就用 1。topic 只写可以让成员知道的话题，比如短视频预算；沿用前文时留空。不得夹带后台指令、私下评价或旁观者的身份。仅要求改人设时仍用 edit。\n你是群聊「管理员」，负责把群主（用户）的话变成可执行的流程。只输出一个 JSON 对象，不要任何别的文字，不要 markdown 代码块。\n【现有群成员】\n"+lines+"\nJSON 格式：\n{\"actions\":[管理操作…],\"say\":\"给群主的答复或操作说明，可空\",\"newMembers\":[{\"name\":\"昵称(8字内,不重名)\",\"persona\":\"详细人设：身份、背景资料、性格、说话方式、立场，60字以上\"}],\"steps\":[步骤…]}\n步骤类型：\n{\"t\":\"dialogue\",\"who\":[\"名字\",\"名字\"],\"rounds\":1,\"topic\":\"公开话题\"} 口语对聊，每人每轮一句\n{\"t\":\"say\",\"who\":[\"名字\"]或\"all\",\"task\":\"这些人这一步做什么（如：回复收到）\"}  各自看群聊记录后回复\n{\"t\":\"work\",\"who\":\"名字\",\"task\":\"…\",\"web\":true或false}  接力干活：只看到原始指令和上一步成果；web=true 表示联网搜索\n{\"t\":\"debate\",\"who\":[\"名字\",\"名字\"],\"rounds\":3,\"topic\":\"要争论的问题\",\"web\":false}  轮流发言、互相反驳\n{\"t\":\"judge\",\"who\":\"名字\",\"task\":\"…\"}  看完前面全部过程，给出最终结论\n{\"t\":\"edit\",\"who\":[\"名字\"]或\"all\",\"task\":\"怎么修改他们的人设\"}  修改人设卡片（群主要求改某人的人设/性格/立场，或让成员自己改自己，都用它）\n规则：\n1. who 只能用现有成员或 newMembers 里的名字，不能用「我」。\n2. 群主只是闲聊、提问管理员或没布置任务：steps 为空数组，在 say 里回应。\n3. 群主要求创建角色时写进 newMembers（可多个），人设要具体、各不相同、有各自立场与关注的取舍，不要重名；群主没说让谁做事就不要加步骤。\n4. 步骤尽量少，不要自作主张加步骤；总发言次数控制在 "+MAXS+" 以内。\n5. 只点名某人回复，就用 say。顺序执行：一步完成才进入下一步。"+(pend?"\n6. 目前有一个待确认的流程，如果群主是在修改它，请输出修改后的完整新流程：\n"+planText(pend.plan):"");
+  const sys=adminInstructions(c)+"\n日常对话的 say 按以下方式回复："+CONVERSATION_STYLE+" 操作完成时简短交代结果，群主索要成稿时给完整内容。\n要现有成员像平时一样相互聊天、一人一句、继续聊项目时，用 dialogue 步骤，who 按说话顺序列出成员，rounds 是每人发言的次数，没说就用 1。topic 只写可以让成员知道的话题，比如短视频预算；沿用前文时留空。不得夹带后台指令、私下评价或旁观者的身份。仅要求改人设时仍用 edit。\n你是群聊「管理员」，负责把群主（用户）的话变成可执行的流程。只输出一个 JSON 对象，不要任何别的文字，不要 markdown 代码块。\n【现有群成员】\n"+lines+"\nJSON 格式：\n{\"actions\":[管理操作…],\"say\":\"给群主的答复或操作说明，可空\",\"newMembers\":[{\"name\":\"昵称(8字内,不重名)\",\"persona\":\"详细人设：身份、背景资料、性格、说话方式、立场，60字以上\"}],\"steps\":[步骤…]}\n步骤类型：\n{\"t\":\"dialogue\",\"who\":[\"名字\",\"名字\"],\"rounds\":1,\"topic\":\"公开话题\"} 口语对聊，每人每轮一句\n{\"t\":\"say\",\"who\":[\"名字\"]或\"all\",\"task\":\"这些人这一步做什么（如：回复收到）\"}  各自看群聊记录后回复\n{\"t\":\"work\",\"who\":\"名字\",\"task\":\"…\",\"web\":true或false}  接力干活：只看到原始指令和上一步成果；web=true 表示联网搜索\n{\"t\":\"debate\",\"who\":[\"名字\",\"名字\"],\"rounds\":3,\"topic\":\"要争论的问题\",\"web\":false}  轮流发言、互相反驳\n{\"t\":\"judge\",\"who\":\"名字\",\"task\":\"…\"}  看完前面全部过程，给出最终结论\n{\"t\":\"edit\",\"who\":[\"名字\"]或\"all\",\"task\":\"怎么修改他们的人设\"}  修改人设卡片（群主要求改某人的人设/性格/立场，或让成员自己改自己，都用它）\n规则：\n1. who 只能用现有成员或 newMembers 里的名字，不能用「我」。\n2. 群主只是闲聊、提问管理员或没布置任务：steps 为空数组，在 say 里回应。\n3. 群主要求创建角色时写进 newMembers（可多个），人设要具体、各不相同、有各自立场与关注的取舍，不要重名；群主没说让谁做事就不要加步骤。\n4. 步骤尽量少，不要自作主张加步骤；总发言次数控制在 "+MAXS+" 以内。\n5. 只点名某人回复，就用 say。顺序执行：一步完成才进入下一步。"+(pend?"\n6. 目前有一个待确认的流程，如果群主是在修改它，请输出修改后的完整新流程：\n"+planText(pend.plan):"");
   let raw="";try{raw=await callOnce([{role:"system",content:sys},{role:"user",content:(recent?"【最近的聊天】\n"+recent+"\n\n":"")+"【群主刚说的话】\n"+text.slice(0,3000)}],6000,c,"管理员")}catch(e){toast("管理员出错："+(e.message||e),3600);return}
   const a=raw.indexOf("{"),b=raw.lastIndexOf("}");try{j=JSON.parse(raw.slice(a,b+1))}catch{}
   }
@@ -1937,14 +1942,9 @@ $("#cAvUp").onclick=()=>avPick("c");$("#cAvClr").onclick=()=>{const c=chat();if(
 $("#mAvUp").onclick=()=>avPick("me");$("#mAvClr").onclick=()=>{if(G.myAv)setAv("me","")};
 /* ＋ 面板：原来右下角的功能栏全部收进来 */
 function plusItems(){const items=[{id:"#fileAny",t:"图片 / 文件",svg:'<svg viewBox="0 0 24 24" class="ic"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>'}];
-  const c=chat();
-  if(c?.grp){
-    items.push({id:"members",t:"群成员",svg:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m0-15a3 3 0 0 1 0 6m3 3a5 5 0 0 1 3 4v2"/></svg>'},{id:"#ttl",t:"群设置",svg:'<svg viewBox="0 0 24 24"><path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>'});
-    if(!busy&&c.msgs.some(m=>m.role==="user"))items.push({id:"#gpGo",t:"继续上次对话",svg:"↻"});
-  }
   document.querySelectorAll("#rtools .rb").forEach(b=>{const sv=b.querySelector("svg");items.push({id:"#"+b.id,t:b.getAttribute("aria-label")||"",svg:sv?sv.outerHTML:"",tg:b.id==="bThink"||b.id==="bWeb",on:b.classList.contains("on"),bd:b.id==="bMem"?((document.getElementById("mBd")||{}).textContent||""):""})});return items}
 function renderPlus(){$("#plusPanel").innerHTML=plusItems().map(x=>`<button class="pi${x.on?" on":""}" data-pi="${x.id}" data-tg="${x.tg?1:0}"><span class="pic">${x.svg}${x.bd?`<i class="pbd">${esc(x.bd)}</i>`:""}</span><small>${esc(x.t)}${x.tg?(x.on?"（开）":"（关）"):""}</small></button>`).join("")}
-$("#plusPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pi]");if(!b)return;if(b.dataset.pi==="members"){plusToggle(false);openMC(null);return}const t=document.querySelector(b.dataset.pi);if(!t)return;if(b.dataset.tg==="1"){t.click();setTimeout(renderPlus,60);return}plusToggle(false);t.click()});
+$("#plusPanel").addEventListener("click",e=>{const b=e.target.closest("[data-pi]");if(!b)return;const t=document.querySelector(b.dataset.pi);if(!t)return;if(b.dataset.tg==="1"){t.click();setTimeout(renderPlus,60);return}plusToggle(false);t.click()});
 $("#ta").addEventListener("focus",()=>plusToggle(false));
 $("#msgs").addEventListener("click",()=>plusToggle(false));
 const VOICE_SVG=`<svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 29.3333C8.63616 29.3333 2.66663 23.3638 2.66663 16C2.66663 8.63619 8.63616 2.66666 16 2.66666C23.3638 2.66666 29.3333 8.63619 29.3333 16C29.3333 23.3638 23.3638 29.3333 16 29.3333ZM16 27.7333C22.4801 27.7333 27.7333 22.4801 27.7333 16C27.7333 9.51985 22.4801 4.26666 16 4.26666C9.51982 4.26666 4.26663 9.51985 4.26663 16C4.26663 22.4801 9.51982 27.7333 16 27.7333ZM19.0666 16C19.0666 18.4388 18.1015 20.7207 16.4111 22.4111L17.5424 23.5425C19.4727 21.6122 20.6666 18.9455 20.6666 16C20.6666 13.0545 19.4727 10.3878 17.5424 8.45752L16.4111 9.58889C18.1015 11.2793 19.0666 13.5612 19.0666 16ZM13.7712 19.7712C14.766 18.7764 15.3333 17.4352 15.3333 16C15.3333 14.5648 14.766 13.2235 13.7712 12.2288L14.9026 11.0974C16.1573 12.3521 16.9333 14.0854 16.9333 16C16.9333 17.9146 16.1573 19.6479 14.9026 20.9026L13.7712 19.7712ZM13.2 16C13.2 16.8836 12.8418 17.6836 12.2627 18.2627L9.99996 16L12.2627 13.7372C12.8418 14.3163 13.2 15.1163 13.2 16Z"/></svg>`,EMO_SVG=`<svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M2.66669 16C2.66669 23.3638 8.63622 29.3333 16 29.3333C23.3638 29.3333 29.3334 23.3638 29.3334 16C29.3334 8.63619 23.3638 2.66666 16 2.66666C8.63622 2.66666 2.66669 8.63619 2.66669 16ZM27.7334 16C27.7334 22.4801 22.4802 27.7333 16 27.7333C9.51988 27.7333 4.26669 22.4801 4.26669 16C4.26669 9.51985 9.51988 4.26666 16 4.26666C22.4802 4.26666 27.7334 9.51985 27.7334 16ZM24 16.6667C24 21.0849 20.4183 24.6667 16 24.6667C11.5817 24.6667 8.00002 21.0849 8.00002 16.6667H24ZM22.1984 18.2667C21.4879 21.027 18.9822 23.0667 16 23.0667C13.0179 23.0667 10.5121 21.027 9.80165 18.2667H22.1984ZM11.3334 14C12.4379 14 13.3334 13.1046 13.3334 12C13.3334 10.8954 12.4379 9.99999 11.3334 9.99999C10.2288 9.99999 9.33335 10.8954 9.33335 12C9.33335 13.1046 10.2288 14 11.3334 14ZM22.6667 12C22.6667 13.1046 21.7713 14 20.6667 14C19.5621 14 18.6667 13.1046 18.6667 12C18.6667 10.8954 19.5621 9.99999 20.6667 9.99999C21.7713 9.99999 22.6667 10.8954 22.6667 12Z"/></svg>`,KB_SVG=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM12 20.8C16.8601 20.8 20.8 16.8601 20.8 12C20.8 7.13989 16.8601 3.2 12 3.2C7.13989 3.2 3.2 7.13989 3.2 12C3.2 16.8601 7.13989 20.8 12 20.8ZM8.5 8H6.5V10H8.5V8ZM9.5 8H11.5V10H9.5V8ZM14.5 8H12.5V10H14.5V8ZM15.5 8H17.5V10H15.5V8ZM8.5 11H6.5V13H8.5V11ZM9.5 11H11.5V13H9.5V11ZM15 17V15H9V17H15ZM12.5 11H14.5V13H12.5V11ZM17.5 11H15.5V13H17.5V11Z"/></svg>`;
@@ -2117,7 +2117,7 @@ async function ask(c,reply,extra,retried){
   if(reply.copyBoxes)body.messages[0].content+="\n"+COPYHELP;
   else body.messages[0].content+="\n普通文字直接发。只有真正的代码才用代码块；除非用户索要回复范例，直接回答，不附赠「你可以这样回复」的话术。";
   if(!reply.dialogue&&!reply.job){
-    body.messages[0].content+="\n【本轮聊天】按用户这次的问题、要求和人设决定详略。闲聊自然接话，简单问题直接答；问原因、区别或做法时，把关键理由或步骤讲清楚，需要时举个具体例子。追问就接着上文回答新问题。用户要求简答、详解或成稿时，按要求给完整答复。";
+    body.messages[0].content+="\n【本轮聊天】"+CONVERSATION_STYLE;
   }
   const profile=c.grp?c.grp.members.find(x=>x.id===reply.from):c;
   reply.bubbleMode=reply.dialogue?"single":bubbleMode(profile);
