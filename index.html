@@ -264,6 +264,12 @@ svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .pv .pvb .f textarea,.pv .pvb .f select{background-color:var(--card)}
 .pv .dot{width:12px;height:12px;border-radius:50%;flex:none;align-self:center}
 
+#avatarPoolList{display:flex;flex-wrap:wrap;gap:12px}
+#avatarPoolList:not(:empty){margin-top:12px}
+.pool-item{position:relative;display:inline-flex}
+.pool-item .av{width:48px;height:48px;border-radius:6px}
+.pool-item button{position:absolute;top:-6px;right:-6px;width:23px;height:23px;border-radius:50%;background:var(--card);border:1px solid var(--line);line-height:1}
+
 /* ===== 微信风格聊天页 ===== */
 :root{--navbg:#ededed;--wxai:#fff;--wxme:#95ec69;--wxbar:#f7f7f7;--wxline:#d9d9d9;--wxin:#fff}
 @media(prefers-color-scheme:dark){:root{--navbg:#1c1c1e;--wxai:#2c2c2e;--wxme:#2f7d4f;--wxbar:#1c1c1e;--wxline:#38383a;--wxin:#2c2c2e}}
@@ -602,6 +608,11 @@ html,body,#app{background:var(--navbg)}
         <div class="f"><label>全局强化提醒（可选，每次提问都附上）</label><textarea id="uRemind" style="min-height:70px" placeholder="例如：用简体中文回答，先给结论。"></textarea></div>
         <div class="f"><label>强化提醒的快捷插入</label><div class="r2"><select id="uGroup"></select><button class="btn" id="uClrR">清空</button></div><div class="chips" id="uChips" style="margin-top:8px"></div></div>
         <div class="f"><label for="uAdminPersona">群管理员默认人设</label><textarea id="uAdminPersona" placeholder="新群管理员的身份、语气和做事方式"></textarea><div class="h">建群时复制到新群。之后可直接在群里说「管理员，把你的人设改成……」。</div></div>
+        <div class="f"><label for="avatarPoolFiles">新人物头像库</label><div class="h">上传一次，新窗口和新群成员会自动选用。可多选，改动即时保存在本机。</div>
+          <input type="file" id="avatarPoolFiles" accept="image/*" multiple hidden>
+          <button type="button" class="btn" id="avatarPoolAdd">上传头像</button>
+          <div id="avatarPoolList"></div>
+        </div>
         <div class="f"><label for="uWriterSource">写群成员人设时参考</label><select id="uWriterSource"></select><div class="h">可选提词师窗口或模板。建群、加人、改人设时使用其中的人设、提醒和回复规则。</div></div>
       </div>
     </details>
@@ -809,7 +820,7 @@ function defRules(){return{max:0,ban:"",first:true,out:false}}
 function blankChat(){return{id:uid(),title:"新窗口",bubbleMode:"single",persona:"",remind:"",useG:true,useGR:true,rules:defRules(),autoFix:"inherit",ctx:"",head:"",temp:"",topp:"",group:"",pinned:false,mem:[],web:"",sum:null,sumOn:"",sumUse:true,think:"",created:Date.now(),updated:Date.now(),msgs:[]}}
 function fixChat(c){c.bubbleMode=bubbleMode(c);const b=blankChat();for(const k of TPLKEYS)if(c[k]===undefined)c[k]=b[k];if(!c.rules)c.rules=defRules();if(!Array.isArray(c.mem))c.mem=[];if(c.web===undefined)c.web="";if(c.sum===undefined)c.sum=null;if(c.sumOn===undefined)c.sumOn="";if(c.sumUse===undefined)c.sumUse=true;if(c.think===undefined)c.think=""}
 function applyTpl(c,t){const b=blankChat();TPLKEYS.forEach(k=>{c[k]=JSON.parse(JSON.stringify(t[k]!==undefined?t[k]:b[k]))});c.bubbleMode=bubbleMode(t);if(c.title==="新窗口"&&t.name)c.title=t.name.slice(0,40)}
-function newChat(t){const c=blankChat();if(t)applyTpl(c,t);S.chats.unshift(c);S.cur=c.id;save();return c}
+function newChat(t){const c=blankChat();if(t)applyTpl(c,t);assignPoolAvatar(c,S.chats);S.chats.unshift(c);S.cur=c.id;save();return c}
 function openChat(id){if(busy){toast("AI 正在回复，先停止或等它回完");return}S.cur=id;selMode=false;picked.clear();save();render();syncSel();closeAll();setTimeout(()=>maybeSummarize(chat()),800)}
 function sorted(){return [...S.chats].sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated))}
 const IC_PIN='<svg viewBox="0 0 24 24" class="ic"><path d="M9 4h6l-1 6 3 3v1.5H7V13l3-3z"/><path d="M12 14.5V21"/></svg>',IC_EDIT='<svg viewBox="0 0 24 24" class="ic"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',IC_DEL='<svg viewBox="0 0 24 24" class="ic"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7"/><path d="M10.5 11v5M13.5 11v5"/></svg>';
@@ -1787,7 +1798,7 @@ function planHTML(m){const p=m.plan,pend=p.status==="pending";
   return `<div class="row ai" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div class="av" style="background:#8e8e93;cursor:default">管</div><div class="col"><div class="gn" style="color:var(--sub)"><i style="background:#8e8e93">管</i>管理员 · 隐私</div><div class="bub plan">${p.say?`<div style="white-space:pre-wrap">${esc(p.say)}</div>`:""}${p.edited&&p.edited.length?`<div class="h">✏️ 已改人设：${esc(p.edited.join("、"))}（点头像可查看）</div>`:""}${p.exportAnchor?`<div class="pbt"><button class="btn" data-group-export="all">全部导出</button><button class="btn" data-group-export="pick">自己勾选</button></div>`:""}${nmH}${st?`<div class="pl">📋 流程</div>${st}`:""}${p.steps.length?`<div class="h">预计发言约 ${p.est} 次${p.over?"，超过上限，只会执行前面一部分":""}</div>`:""}${pend?`<div class="pbt"><button class="btn pri" data-pgo="${m.id}">▶ 开始执行</button><button class="btn" data-pno="${m.id}">取消</button></div><div class="h">想改？直接再说一句，比如「第二步换成王二」，我会重新出一份。</div>`:`<div class="h">${PLAN_ST[p.status]||""}${p.capped?"（达到次数上限，已停止）":""}</div>`}</div><div class="meta">${groupMessageTools(m)}<button data-more="${esc(m.id)}">⋯</button></div></div></div>`}
 async function execPlan(c,g,pm){
   const p=pm.plan;let cn=0;
-  for(const x of p.newMembers){if(g.members.length>=20)break;if(g.members.some(m=>m.name===x.name))continue;g.members.push({id:uid(),name:x.name,persona:x.persona,pid:"",model:"",temp:"",web:"",color:GCOL[g.members.length%GCOL.length]});cn++}
+  for(const x of p.newMembers){if(g.members.length>=20)break;if(g.members.some(m=>m.name===x.name))continue;const member={id:uid(),name:x.name,persona:x.persona,pid:"",model:"",temp:"",web:"",color:GCOL[g.members.length%GCOL.length]};assignPoolAvatar(member,g.members);g.members.push(member);cn++}
   const mem=n=>g.members.find(m=>m.name===n);const used=new Set();
   for(const s of p.steps)(s.who==="all"?g.members.map(m=>m.name):s.who).forEach(n=>used.add(n));
   for(const n of used){const m=mem(n);if(!m)continue;const pr=provOf(m.pid)||provOf(G.mainP);if(!pr||!keyOf(pr.id)){toast(`「${n}」用的接口还没填 API Key`,3200);p.newMembers=[];save();render(true);return}}
@@ -1840,6 +1851,7 @@ $("#ggGo").onclick=async()=>{
     const mem=[];for(const x of j.members.slice(0,12)){const n=String(x&&x.name||"").trim().slice(0,12);if(!n||n==="我"||n==="管理员"||mem.some(m=>m.name===n))continue;mem.push({id:uid(),name:n,persona:String(x.persona||"").trim(),pid:"",model:"",temp:"",web:"",color:GCOL[mem.length%GCOL.length]})}
     if(mem.length<2)throw new Error("生成的成员不足 2 个，请再描述得具体一点");
     const c=blankChat();c.title=(String(j.title||"").trim()||"新群聊").slice(0,24);c.ctx=40;
+    for(const member of mem)assignPoolAvatar(member,mem);
     c.grp={mode:"normal",adminPersona:G.adminPersona??DEFAULT_ADMIN,maxRetry:2,topic:String(j.topic||"").trim().slice(0,600),rounds:1,order:"fixed",auto:true,members:mem};
     c.msgs.push({id:uid(),role:"assistant",text:"",ts:Date.now(),fromName:"管理员",color:"#8e8e93",plan:{status:"done",say:"群建好了，共 "+groupSize(c.grp)+" 个人。试试说「大家报数 1234」；点他们的头像可以看和修改人设卡片；想让我改，就说「@管理员 把张三改得更强势」。",newMembers:mem.map(m=>({name:m.name,persona:m.persona})),steps:[],est:0,task:""}});
     S.chats.unshift(c);S.cur=c.id;save();render();closeAll();toast("群已建好")
@@ -1869,7 +1881,7 @@ $("#mcBody").addEventListener("click",e=>{const c=chat();if(!c||!c.grp)return;co
   const r=e.target.closest("[data-mi]");if(r){mcId=r.dataset.mi;renderMC();return}
   if(e.target.id==="mcAvUp"){avPick(mcId);return}
   if(e.target.id==="mcAvClr"){const m=g.members.find(x=>x.id===mcId);if(m&&m.avImg)setAv(mcId,"");return}
-  if(e.target.id==="mcAdd"){if(g.members.length>=20)return toast("最多 20 个成员");let n=g.members.length+1,nm="新成员"+n;while(g.members.some(x=>x.name===nm))nm="新成员"+(++n);const m={id:uid(),name:nm,persona:"",pid:"",model:"",temp:"",web:"",color:GCOL[g.members.length%GCOL.length]};g.members.push(m);save();renderTop();mcId=m.id;renderMC();return}
+  if(e.target.id==="mcAdd"){if(g.members.length>=20)return toast("最多 20 个成员");let n=g.members.length+1,nm="新成员"+n;while(g.members.some(x=>x.name===nm))nm="新成员"+(++n);const m={id:uid(),name:nm,persona:"",pid:"",model:"",temp:"",web:"",color:GCOL[g.members.length%GCOL.length]};assignPoolAvatar(m,g.members);g.members.push(m);save();renderTop();mcId=m.id;renderMC();return}
   if(e.target.id==="mcDel"){if(g.members.length<=2)return toast("群里至少要有 2 个成员");const m=g.members.find(x=>x.id===mcId);if(m&&confirm("把「"+m.name+"」移出群？（聊天记录保留）")){g.members=g.members.filter(x=>x.id!==mcId);save();mcId=null;renderMC();render(true)}}});
 $("#mcSave").onclick=()=>{const c=chat();if(!c||!c.grp||!mcId)return;const g=c.grp,m=g.members.find(x=>x.id===mcId);if(!m)return;
   const n=$("#mcName").value.trim();if(!n)return toast("昵称不能为空");if(n==="我"||n==="管理员")return toast("昵称不能叫「"+n+"」");if(g.members.some(x=>x.id!==m.id&&x.name===n))return toast("昵称不能重复");
@@ -1925,13 +1937,69 @@ function applyLook(c){const box=$("#msgs");box.style.setProperty("--fs",((+(c&&c
 function syncSendVis(){const has=!!(ta.value.trim()||pending.length||pendingF.length||busy);$("#bSend").style.display=has?"":"none";$("#bImg").style.display=has?"none":""}
 /* ---------- 头像 / ＋ 功能面板 ---------- */
 const avCache=new Map();
+function assignPoolAvatar(person,peers){
+  const pool=G.avatarPool;
+  if(person.avImg||!pool?.length)return;
+  const uses=new Map(pool.map(id=>[id,0]));
+  for(const peer of peers)if(uses.has(peer.avImg))uses.set(peer.avImg,uses.get(peer.avImg)+1);
+  const least=Math.min(...uses.values());
+  const choices=pool.filter(id=>uses.get(id)===least);
+  person.avImg=choices[Math.floor(Math.random()*choices.length)];
+}
+function avatarImageIds(){
+  const ids=new Set(G.avatarPool||[]);
+  if(G.myAv)ids.add(G.myAv);
+  for(const c of S.chats){
+    if(c.avImg)ids.add(c.avImg);
+    for(const m of c.grp?.members||[])if(m.avImg)ids.add(m.avImg);
+  }
+  return ids;
+}
+function releaseAvatar(id){
+  if(id&&!avatarImageIds().has(id)){avCache.delete(id);delImg(id)}
+}
+function renderAvatarPool(){
+  const list=$("#avatarPoolList");
+  list.innerHTML=(G.avatarPool||[]).map((id,i)=>`<span class="pool-item"><span class="av" data-avimg="${esc(id)}"></span><button type="button" data-remove-avatar="${esc(id)}" aria-label="移除第 ${i+1} 张头像">×</button></span>`).join("");
+  fillAvs(list);
+}
+function saveAvatarPool(ids){
+  if(!jset(KG,{...jget(KG,{}),avatarPool:ids}))return false;
+  G.avatarPool=ids;
+  renderAvatarPool();
+  return true;
+}
+$("#avatarPoolAdd").onclick=()=>$("#avatarPoolFiles").click();
+$("#avatarPoolFiles").onchange=async e=>{
+  const files=Array.from(e.target.files);
+  e.target.value="";
+  const button=$("#avatarPoolAdd");
+  button.disabled=true;
+  const added=[];
+  try{
+    for(const file of files){
+      try{
+        const data=await avSquare(file);
+        const id=uid();
+        await putImg(id,data);
+        added.push(id);
+      }catch{continue}
+    }
+    if(added.length&&!saveAvatarPool([...(G.avatarPool||[]),...added])){await Promise.all(added.map(delImg));return}
+    if(files.length)toast(added.length===files.length?`已加入 ${added.length} 张头像`:`已加入 ${added.length} 张，${files.length-added.length} 张未能保存`);
+  }finally{button.disabled=false}
+};
+$("#avatarPoolList").onclick=e=>{
+  const id=e.target.closest("[data-remove-avatar]")?.dataset.removeAvatar;
+  if(id&&saveAvatarPool(G.avatarPool.filter(x=>x!==id)))releaseAvatar(id);
+};
 function avApply(el){const id=el.dataset.avimg;if(!id)return;const d=avCache.get(id);if(d){el.style.backgroundImage=`url("${d}")`;el.style.backgroundSize="cover";el.style.backgroundPosition="center";el.textContent=""}else getImg(id).then(x=>{if(x){avCache.set(id,x);if(el.isConnected)avApply(el)}})}
 function fillAvs(root){(root||document).querySelectorAll("[data-avimg]").forEach(el=>{if(el.dataset.avimg)avApply(el)})}
 function avSquare(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const S=160,cv=document.createElement("canvas");cv.width=cv.height=S;const x=cv.getContext("2d"),k=Math.min(im.width,im.height);x.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,S,S);URL.revokeObjectURL(u);ok(cv.toDataURL("image/jpeg",.88))};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("图片读不了"))};im.src=u})}
 let avWho=null;
 function avPick(w){if(w!=="me"&&w!=="c"&&!chat())return;avWho=w;$("#avFile").click()}
 function avTarget(w){const c=chat();return w==="me"?G:w==="c"?c:(c&&c.grp&&c.grp.members.find(m=>m.id===w))}
-function setAv(w,id){const o=avTarget(w);if(!o)return;const key=w==="me"?"myAv":"avImg";if(o[key])delImg(o[key]);o[key]=id||"";w==="me"?saveG():save();
+function setAv(w,id){const o=avTarget(w);if(!o)return;const key=w==="me"?"myAv":"avImg";const old=o[key];o[key]=id||"";releaseAvatar(old);w==="me"?saveG():save();
   if(mcId){const m=avTarget(mcId),p=$("#mcPersona");if(m&&p)m.persona=p.value}
   render(true);try{renderAvPrev()}catch{};if(mcId||$("#sMC").classList.contains("show"))renderMC()}
 $("#avFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!avWho)return;try{const data=await avSquare(f),id=uid();await putImg(id,data);avCache.set(id,data);setAv(avWho,id);toast("头像已更换")}catch(er){toast(er.message||"头像处理失败")}};
@@ -2007,6 +2075,8 @@ $("#gpOk").onclick=()=>{if(!gd)return;
   if(gd.mode==="panel"&&gd.members.filter(m=>m.kind!=="sum").length<1)return toast("至少要有 1 个评委");
   if(gd.mode==="pipeline"&&gd.members[0].kind==="gate")return toast("第一个成员不能是「把关」，得先有人干活");
   const rounds=Math.min(50,Math.max(1,parseInt($("#gRoundsS").value)||1)),title=($("#gpName").value.trim()||"群聊").slice(0,24),g={...gdChat?.grp,adminPersona:$("#gAdminPersona").value.trim(),mode:gd.mode||"debate",maxRetry:Math.min(5,Math.max(0,parseInt($("#gRetry").value)>=0?parseInt($("#gRetry").value):2)),topic:$("#gTopic").value.trim(),rounds,order:$("#gOrder").value,auto:$("#gAuto").checked,members:gd.members};
+  const existingIds=new Set(gdChat?.grp?.members.map(m=>m.id));
+  for(const member of g.members)if(!existingIds.has(member.id))assignPoolAvatar(member,g.members);
   if(gdChat){gdChat.grp=g;gdChat.title=title;save();renderTop();renderDrawer()}
   else{const c=blankChat();c.title=title;c.grp=g;c.ctx=40;S.chats.unshift(c);S.cur=c.id;save();render();toast("群聊已创建，在下面发一句话，让他们开始聊")}
   gd=null;closeAll()};
@@ -2257,7 +2327,7 @@ function refreshSums(){const g=id=>$("#"+id);const m=dP.find(x=>x.id===$("#uMain
   g("sumTp").textContent=G.groups.length+" 组 · "+G.groups.reduce((n,x)=>n+x.items.length,0)+" 条";
   g("sumWt").textContent=G.winTpls.length?G.winTpls.length+" 个模板":"还没有模板";
   g("sumLk").textContent=(pinPlain!==null?"应用锁已开":"应用锁未开")}
-function loadSetUI(){try{renderPtable()}catch{}try{lookUI()}catch{}dP=(G.providers||[]).map(x=>({id:x.id,name:x.name,base:x.base,model:x.model,key:keyOf(x.id)}));optsP($("#uMainP"),false,G.mainP);optsP($("#uVisP"),true,G.visP);renderPv();$("#uWeb").checked=!!G.web;$("#uThink").checked=!!G.think;$("#uSumAuto").checked=G.sumAuto!==false;$("#uSumStep").value=G.sumStep||20;$("#uSumMax").value=G.sumMax||1500;$("#uWebModel").value=G.webModel||"deepseek-flash";$("#uAdminPersona").value=G.adminPersona??DEFAULT_ADMIN;fillWriterSource();$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt();refreshSums()}
+function loadSetUI(){renderAvatarPool();try{renderPtable()}catch{}try{lookUI()}catch{}dP=(G.providers||[]).map(x=>({id:x.id,name:x.name,base:x.base,model:x.model,key:keyOf(x.id)}));optsP($("#uMainP"),false,G.mainP);optsP($("#uVisP"),true,G.visP);renderPv();$("#uWeb").checked=!!G.web;$("#uThink").checked=!!G.think;$("#uSumAuto").checked=G.sumAuto!==false;$("#uSumStep").value=G.sumStep||20;$("#uSumMax").value=G.sumMax||1500;$("#uWebModel").value=G.webModel||"deepseek-flash";$("#uAdminPersona").value=G.adminPersona??DEFAULT_ADMIN;fillWriterSource();$("#uPersona").value=G.persona;$("#uRemind").value=G.remind||"";$("#uCtx").value=G.ctx;$("#uHead").value=G.head;$("#uTemp").value=G.temp;$("#uTopp").value=G.topp;$("#uFix").checked=G.autoFix!==false;$("#uCopy").checked=G.copyBox!==false;$("#uStream").value=G.streamMode||"live";$("#uFollow").checked=!!G.follow;mountQuick("#uGroup","#uChips","#uRemind","#uClrR","");renderTpEd();renderWt();refreshSums()}
 $("#pvEd").oninput=e=>{const t=e.target,i=t.dataset.pi;if(i===undefined)return;dP[+i][t.dataset.pf]=t.value;if(t.dataset.pf==="name"||t.dataset.pf==="key")keepSel();const sm=t.closest(".pv").querySelector("summary");sm.querySelector("b").textContent=dP[+i].name||"未命名";sm.querySelector("small").textContent=dP[+i].model||"";refreshSums()};
 $("#pvEd").onclick=async e=>{
   const pm=e.target.dataset.pmodels,ps=e.target.dataset.pset;
@@ -2293,11 +2363,11 @@ $("#sClose").onclick=async()=>{
   saveG();await persistSec();closeAll();render(true);toast("已保存")};
 $("#lkSet").onclick=async()=>{const p=prompt("设置应用锁密码（至少 4 位）");if(!p)return;if(p.length<4)return toast("至少 4 位");const p2=prompt("再输入一次确认");if(p!==p2)return toast("两次不一致");commitProv();pinPlain=p;await persistSec();toast("应用锁已开启")};
 $("#lkOff").onclick=async()=>{if(pinPlain===null)return toast("没有开启应用锁");if(!confirm("关闭应用锁？API Key 将改为明文保存在本机浏览器。"))return;pinPlain=null;commitProv();await persistSec();toast("已关闭")};
-$("#dExp").onclick=async()=>{toast("正在打包…");const imgs={};for(const c of S.chats)for(const m of c.msgs)for(const id of m.imgs||[]){const d=await getImg(id);if(d)imgs[id]=d}download("深思备份-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({v:3,state:S,settings:Object.assign({},G),imgs,notes:N}),"application/json");toast("已导出（不含 API Key）")};
+$("#dExp").onclick=async()=>{toast("正在打包…");const imgs={},ids=avatarImageIds();for(const c of S.chats)for(const m of c.msgs)for(const id of m.imgs||[])ids.add(id);for(const id of ids){const d=await getImg(id);if(d)imgs[id]=d}download("深思备份-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({v:3,state:S,settings:Object.assign({},G),imgs,notes:N}),"application/json");toast("已导出（不含 API Key）")};
 $("#dImp").onclick=()=>$("#impFile").click();
-$("#impFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());if(!j.state||!Array.isArray(j.state.chats))throw 0;if(!confirm("导入会覆盖当前全部窗口和设置（API Key 不变）。继续？"))return;S=j.state;if(!S.chats.length)newChat();S.chats.forEach(fixChat);S.cur=S.chats.find(c=>c.id===S.cur)?S.cur:S.chats[0].id;if(j.settings)G=Object.assign({},DEF,j.settings);if(Array.isArray(j.notes)){N=j.notes.filter(x=>x&&typeof x.text==="string").map(x=>({id:String(x.id||uid()),text:x.text,ts:+x.ts||Date.now()}));saveNotes()}migrate();for(const id in (j.imgs||{}))await putImg(id,j.imgs[id]);save();saveG();render();loadSetUI();toast("导入完成")}catch{toast("这不是有效的备份文件")}};
+$("#impFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const j=JSON.parse(await f.text());if(!j.state||!Array.isArray(j.state.chats))throw 0;if(!confirm("导入会覆盖当前全部窗口和设置（API Key 不变）。继续？"))return;S=j.state;if(j.settings)G=Object.assign({},DEF,j.settings);migrate();if(!S.chats.length)newChat();S.chats.forEach(fixChat);S.cur=S.chats.find(c=>c.id===S.cur)?S.cur:S.chats[0].id;if(Array.isArray(j.notes)){N=j.notes.filter(x=>x&&typeof x.text==="string").map(x=>({id:String(x.id||uid()),text:x.text,ts:+x.ts||Date.now()}));saveNotes()}avCache.clear();for(const id in (j.imgs||{}))await putImg(id,j.imgs[id]);save();saveG();render();loadSetUI();toast("导入完成")}catch{toast("这不是有效的备份文件")}};
 $("#dClear").onclick=async()=>{if(!confirm("清除这台设备上的全部窗口、设置和 API Key？无法恢复。"))return;if(!confirm("再确认一次：真的全部清除？"))return;[KS,KG,KP,KL,KN].forEach(k=>LS.removeItem(k));try{const d=await db();d.close();indexedDB.deleteDatabase("pai_img")}catch{}location.reload()};
-function migrate(){if(!Array.isArray(G.groups)){const old=Array.isArray(G.tpls)?G.tpls:[];G.groups=[{name:"默认",items:old.length?old.map(String):DEF.groups[0].items.slice()}]}delete G.tpls;if(!Array.isArray(G.winTpls))G.winTpls=[];G.groups=G.groups.filter(g=>g&&typeof g.name==="string").map(g=>({name:g.name,items:Array.isArray(g.items)?g.items.map(String):[]}));if(!G.groups.length)G.groups=JSON.parse(JSON.stringify(DEF.groups));G.winTpls.forEach(t=>{if(!t.rules)t.rules=defRules()});migrateProv()}
+function migrate(){G.avatarPool=Array.isArray(G.avatarPool)?[...new Set(G.avatarPool.filter(id=>typeof id==="string"&&id))]:[];if(!Array.isArray(G.groups)){const old=Array.isArray(G.tpls)?G.tpls:[];G.groups=[{name:"默认",items:old.length?old.map(String):DEF.groups[0].items.slice()}]}delete G.tpls;if(!Array.isArray(G.winTpls))G.winTpls=[];G.groups=G.groups.filter(g=>g&&typeof g.name==="string").map(g=>({name:g.name,items:Array.isArray(g.items)?g.items.map(String):[]}));if(!G.groups.length)G.groups=JSON.parse(JSON.stringify(DEF.groups));G.winTpls.forEach(t=>{if(!t.rules)t.rules=defRules()});migrateProv()}
 
 /* ---------- 本窗口记忆 ---------- */
 let memId=null,noteId=null;
