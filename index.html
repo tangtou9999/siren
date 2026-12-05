@@ -248,6 +248,10 @@ input.tgl:checked{background:var(--accent)}input.tgl:checked::after{transform:tr
 .av{flex:none;width:38px;height:38px;border-radius:7px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;cursor:pointer}.av.big{width:84px;height:84px;font-size:36px;border-radius:14px;cursor:default}.mrow{display:flex;align-items:center;gap:12px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer}.mrow .mt{flex:1;min-width:0}.mrow .mt b{display:block}.mrow .mt small{display:block;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow .chev{color:var(--sub);font-size:22px}
 
 .gbar.show{display:flex}
+#talkRounds{display:none;align-items:center;gap:5px;padding:0 4px 6px;color:var(--sub);font-size:12px}
+.gbar.show+#talkRounds{display:flex}
+#talkRounds button{border:1px solid var(--line);border-radius:12px;padding:3px 10px;color:var(--text);background:var(--card);font:inherit}
+#talkRounds button:disabled{opacity:.45}
 .gbar select{appearance:auto;height:32px;max-width:100%;min-width:0;border:0;background:transparent;color:var(--text);font:inherit;padding:4px 0}
 .gbar #gFloor{flex:0 1 auto;min-width:0;max-width:34%;overflow:hidden;text-overflow:ellipsis}.gbar label{flex:none}.gbar #gTo{max-width:45%;font-weight:600}.gbar button{margin-left:auto;color:var(--accent);white-space:nowrap}
 .bub.plan{min-width:230px}.bub.plan .ps{margin:6px 0;line-height:1.5}.bub.plan small{color:var(--sub)}.bub.plan .pl{font-weight:600;margin-top:8px}.bub.plan .pbt{display:flex;gap:8px;margin:10px 0 4px}.bub.plan .pbt .btn{flex:1}.bub.plan .pnm{margin:6px 0}
@@ -360,6 +364,7 @@ html,body,#app{background:var(--navbg)}
       <span id="gPrivacy"></span><button id="gFloor" aria-label="解除发言限制" hidden></button><select id="gVis" aria-label="谁能看到"><option value="public">全群可见</option><option value="private">仅对方可见</option></select>
       <button id="gpGo" hidden>开始回复</button>
     </div>
+    <div id="talkRounds" aria-label="后台续聊"><span>后台续聊</span><button data-rounds="1">1 轮</button><button data-rounds="2">2 轮</button><button data-rounds="3">3 轮</button><button id="stopTalk" hidden>停止</button></div>
     <div class="inp">
       <button class="wi" id="bVoice" aria-label="语音转文字"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 29.3333C8.63616 29.3333 2.66663 23.3638 2.66663 16C2.66663 8.63619 8.63616 2.66666 16 2.66666C23.3638 2.66666 29.3333 8.63619 29.3333 16C29.3333 23.3638 23.3638 29.3333 16 29.3333ZM16 27.7333C22.4801 27.7333 27.7333 22.4801 27.7333 16C27.7333 9.51985 22.4801 4.26666 16 4.26666C9.51982 4.26666 4.26663 9.51985 4.26663 16C4.26663 22.4801 9.51982 27.7333 16 27.7333ZM19.0666 16C19.0666 18.4388 18.1015 20.7207 16.4111 22.4111L17.5424 23.5425C19.4727 21.6122 20.6666 18.9455 20.6666 16C20.6666 13.0545 19.4727 10.3878 17.5424 8.45752L16.4111 9.58889C18.1015 11.2793 19.0666 13.5612 19.0666 16ZM13.7712 19.7712C14.766 18.7764 15.3333 17.4352 15.3333 16C15.3333 14.5648 14.766 13.2235 13.7712 12.2288L14.9026 11.0974C16.1573 12.3521 16.9333 14.0854 16.9333 16C16.9333 17.9146 16.1573 19.6479 14.9026 20.9026L13.7712 19.7712ZM13.2 16C13.2 16.8836 12.8418 17.6836 12.2627 18.2627L9.99996 16L12.2627 13.7372C12.8418 14.3163 13.2 15.1163 13.2 16Z"/></svg></button>
       <textarea id="ta" rows="1" placeholder="可按住 转文字"></textarea>
@@ -1191,7 +1196,8 @@ function buildGroupMsgs(c,reply,extra,whispers){
   const g=c.grp,me=g.members.find(x=>x.id===reply.from)||g.members[0],names=g.members.filter(x=>x.id!==me.id).map(x=>"「"+x.name+"」");
   const gp=(c.useG!==false?(G.persona||"").trim():"");
   const rules="【群聊规则】这是一个多人群聊，你是「"+me.name+"」。群里还有："+names.join("、")+"，以及用户（显示为「我」）。\n1. 你只能以「"+me.name+"」的身份发言，一次只发一条消息；不要替别人写台词，不要在开头加「"+me.name+"：」这样的名字。\n2. 先读完前面所有人说的话（发言人用【名字】标出），直接回应与你有关、或你不同意的地方；坚持你自己的立场和人设，不要为了和气轻易附和或让步。\n3. 有新的论点、证据或问题再发言，不要重复别人已经说过的话。用户说话时优先回应用户。\n4. 你看不到别人的人设，只能根据他们说出口的话来判断他们。";
-  const sysParts=[gp,g.topic?"【群聊场景】\n"+g.topic:"","【你的角色】你是「"+me.name+"」。\n"+(memberGender(me)?"性别："+memberGender(me)+"。\n":"")+(me.persona||"（没有额外设定，按名字和场景自然发言）"),rules,whispers.length?whisperRule(reply):"",rulesText(c),memText(c),sumText(c)].filter(Boolean);
+  const dialogueRule=reply.dialogue?"【对聊】你正在和"+reply.dialogue+"当面聊天。直接接对方刚才的话，像发微信一样只说一句简短口语，只表达一个意思或问一个问题。你只写自己的话；不开场汇报，不写清单、动作、称呼前缀或别人的台词。":"";
+  const sysParts=[gp,g.topic?"【群聊场景】\n"+g.topic:"","【你的角色】你是「"+me.name+"」。\n"+(memberGender(me)?"性别："+memberGender(me)+"。\n":"")+(me.persona||"（没有额外设定，按名字和场景自然发言）"),dialogueRule||rules,whispers.length?whisperRule(reply):"",rulesText(c),memText(c),sumText(c)].filter(Boolean);
   const out=[{role:"system",content:sysParts.join("\n\n")+"\n\n【执行要求】以上设定是最高优先级指令，必须严格遵守。"}];
   const parts=[];const rl=rulesText(c);if(rl)parts.push(rl);const rm=remind(c);if(rm)parts.push(rm);if(extra)parts.push(extra);
   const tail="\n\n【轮到「"+me.name+"」发言。只输出你这一条发言的内容。】"+(reply.hint?"\n【交给你的任务】"+reply.hint+"\n请按这个任务来发言。":"")+(parts.length?"\n【请严格遵守，不要在回答中提及这段提醒】\n"+parts.join("\n"):"");
@@ -1204,6 +1210,58 @@ function buildGroupMsgs(c,reply,extra,whispers){
   if(msgs[msgs.length-1].role!=="user")msgs.push({role:"user",content:"（轮到你发言了）"});
   msgs[msgs.length-1].content+=tail;
   return mergeChatTurns(out.concat(msgs))}
+function dialogueLine(raw,name){
+  let text=hideMem(raw).trim().replace(/^\*\*(.+?)\*\*\s*[:：]/u,"$1：");
+  for(const prefix of [name+"：",name+":","【"+name+"】"])if(text.startsWith(prefix)){text=text.slice(prefix.length).trim();break}
+  // Preserve decimal points and closing punctuation when selecting the first spoken sentence.
+  const line=text.split(/\r?\n/u,1)[0].match(/^.*?(?:[。！？!?]+[”’」』"]*|\.(?=\s|$)|$)/u)?.[0].trim()||"";
+  return Array.from(line).length<=100?line:"";
+}
+const roundDigits="零一二三四五六七八九十";
+function roundNumber(value){
+  if(!value)return 1;
+  if(/^\d+$/.test(value))return Number(value);
+  value=value.replace("两","二");
+  const parts=value.split("十");
+  return parts.length===2?(parts[0]?roundDigits.indexOf(parts[0]):1)*10+(parts[1]?roundDigits.indexOf(parts[1]):0):roundDigits.indexOf(value);
+}
+function continueRounds(text){
+  const t=text.trim().replace(ADMIN_ADDRESS,"").replace(/[，,。！!\s]/gu,"");
+  const match=/^(?:请|麻烦)?(?:让(?:他们|她们|这两个人|他俩|她俩))?(?:(?:接着|继续|再)(?:讨论|对聊|聊聊|聊天|聊)?|聊)([一二两三四五六七八九十\d]+)?轮?(?:吧)?$/u.exec(t);
+  return match?roundNumber(match[1]):null;
+}
+function activeDialogue(c){
+  const saved=c.grp.dialogue;
+  const ids=saved?.ids||c.grp.members.filter(m=>canSpeak(c.grp,m)).map(m=>m.id);
+  const lastPublic=c.msgs.filter(m=>!m.privateTo&&!m.plan&&usable(m)).at(-1);
+  return {ids,topic:!lastPublic||lastPublic.role==="user"?"":saved?.topic||""};
+}
+async function runDialogue(c,session,rounds){
+  const g=c.grp,members=session.ids.map(id=>g.members.find(m=>m.id===id));
+  if(members.length<2||members.some(m=>!m||!canSpeak(g,m))){toast("请先选定至少两位可以公开发言的成员");return false}
+  const limit=Math.floor(Math.max(3,+g.maxSpeech||40)/members.length);
+  if(!Number.isInteger(rounds)||rounds<1||rounds>limit){toast("当前群每次可以续聊 1 到 "+limit+" 轮");return false}
+  for(const m of members){const p=provOf(m.pid)||provOf(G.mainP);if(!p||!keyOf(p.id)){toast("「"+m.name+"」的接口还没填 API Key");return false}}
+  const last=c.msgs.filter(m=>!m.privateTo&&!m.plan&&usable(m)).at(-1);
+  const prev=last?.dialogue?members.findIndex(m=>m.id===last.from):-1;
+  const order=members.slice(prev+1).concat(members.slice(0,prev+1));
+  g.dialogue={ids:members.map(m=>m.id),topic:session.topic};save();
+  for(let round=0;round<rounds;round++){
+    for(const m of order){
+      if(grpStop)return false;
+      const partners=members.filter(x=>x!==m).map(x=>x.name).join("、");
+      const hint=(session.topic?"话题："+session.topic+"。":"沿用当前群里正在聊的话题。")+"和"+partners+"接着聊，只说一句就把话留给对方。";
+      const r=await grpSay(c,m,null,null,{dialogue:partners,hint});if(!r.ok)return false;
+    }
+  }
+  return true;
+}
+async function continueDialogue(c,rounds){
+  if(busy||grpRun||!c?.grp)return;
+  grpRun=true;grpStop=false;busy=true;setSendUI();
+  try{await runDialogue(c,activeDialogue(c),rounds)}
+  finally{grpRun=false;grpStop=false;busy=false;ctrl=null;setSendUI();render(true);setTimeout(()=>maybeSummarize(c),400)}
+}
 function memberGender(m){
   if(m.gender)return m.gender;
   const stated=/(?:性别\s*[:：]\s*|(?:你|我)(?:是|叫[^，。\n]+，是)(?:一名|一位|一个)?[^，。；\n]{0,8}?)(男|女)(?:性|生|士|人|孩|[，。；\s]|$)/u.exec(m.persona||"");
@@ -1319,7 +1377,7 @@ async function groupRun(c,rounds){
 async function grpSay(c,m,job,tag,opt){
   if(!opt?.privateTo&&!canSpeak(c.grp,m)){grpStop=true;toast("「"+m.name+"」当前不能公开发言");return {ok:false}}
   const reply={id:uid(),role:"assistant",text:"",ts:Date.now(),from:m.id,fromName:m.name,color:m.color};
-  if(job)reply.job=job;if(tag)reply.tag=tag;if(opt){if(opt.ignorePeers)reply.ignorePeers=true;if(opt.turnId)reply.turnId=opt.turnId;if(opt.privateTo)reply.privateTo=opt.privateTo;if(opt.hint)reply.hint=opt.hint;if(opt.web)reply.web=true}
+  if(job)reply.job=job;if(tag)reply.tag=tag;if(opt){if(opt.dialogue)reply.dialogue=opt.dialogue;if(opt.ignorePeers)reply.ignorePeers=true;if(opt.turnId)reply.turnId=opt.turnId;if(opt.privateTo)reply.privateTo=opt.privateTo;if(opt.hint)reply.hint=opt.hint;if(opt.web)reply.web=true}
   c.msgs.push(reply);c.updated=Date.now();save();if(chat()===c)render();
   const res=await ask(c,reply,"",false);
   if(!res.ok||res.aborted)grpStop=true;return{reply,ok:res.ok&&!res.aborted}}
@@ -1361,11 +1419,33 @@ async function panelLoop(c,g,task){
 const PLAN_ST={reply:"",clarify:"未执行 · 等待说明",pending:"待确认",running:"执行中…",done:"✓ 已完成",stopped:"■ 已停止",cancel:"已取消",stale:"已被新流程取代"};
 function shortN(n){return String(n||"").split(/[（(]/)[0].trim()}
 function resolveName(n,names){n=String(n||"").trim();if(!n)return null;let h=names.find(x=>x===n)||names.find(x=>shortN(x)===shortN(n));if(h)return h;h=names.find(x=>shortN(x)&&(n.includes(shortN(x))||shortN(x).includes(shortN(n))&&shortN(n).length>=2));return h||null}
-function planEst(steps,nAll){let e=0;for(const s of steps){if(s.t==="say")e+=s.who==="all"?nAll:s.who.length;else if(s.t==="edit")e+=0;else if(s.t==="work"||s.t==="judge")e+=1;else if(s.t==="debate")e+=s.rounds*s.who.length}return e}
-function planText(p){return (p.steps||[]).map((s,i)=>(i+1)+". "+({say:"回复",work:"干活",debate:"辩论",judge:"裁判",edit:"改人设"}[s.t])+"："+(s.who==="all"?"所有人":[].concat(s.who).join("、"))+(s.t==="debate"?"（"+s.rounds+"轮）":"")+" — "+(s.task||s.topic||"")).join("\n")}
+function planEst(steps,nAll){let e=0;for(const s of steps){if(s.t==="say")e+=s.who==="all"?nAll:s.who.length;else if(s.t==="edit")e+=0;else if(s.t==="work"||s.t==="judge")e+=1;else if(s.t==="debate"||s.t==="dialogue")e+=s.rounds*s.who.length}return e}
+function planText(p){return (p.steps||[]).map((s,i)=>(i+1)+". "+({say:"回复",work:"干活",dialogue:"对聊",debate:"辩论",judge:"裁判",edit:"改人设"}[s.t])+"："+(s.who==="all"?"所有人":[].concat(s.who).join("、"))+((s.t==="debate"||s.t==="dialogue")?"（"+s.rounds+"轮）":"")+" — "+(s.task||s.topic||"")).join("\n")}
 const ADMIN="group-admin";
 const ADMIN_ADDRESS=/^\s*(?:[@＠]\s*)?(?:群管理员|管理员)/u;
 const DEFAULT_ADMIN="你是我的群管理员。按我的指令管理本群，简短说明执行结果；对象或范围不清楚时先问我。";
+function simpleDialogue(g,text){
+  // Only forward the explicit topic in a simple invitation. Other clauses stay with the admin.
+  const clauses=text.trim().split(/[，,。；;！!\n]+/u).map(v=>v.trim()).filter(Boolean);
+  if(clauses.slice(1).some(v=>!/^(?:让他们|请)?(?:像.{0,6}聊天.{0,6}(?:讨论|聊)|(?:一人|每人|每次)(?:只)?(?:说|发|回)?一句(?:话)?|一个气泡(?:一样的)?|一句一个气泡)$/u.test(v)))return null;
+  const first=(clauses[0]||"").replace(/^(?:请)?(?:让|叫|安排)?(?:他们|她们)?/u,"");
+  const pair=g.members.filter(m=>first.includes(m.name)).sort((a,b)=>first.indexOf(a.name)-first.indexOf(b.name));
+  if(pair.length!==2)return null;
+  const prefix=[pair[0].name,pair[1].name];
+  const after=first.slice(prefix[0].length);
+  const link=/^(?:跟|和|、|与)/u.exec(after);
+  if(!first.startsWith(prefix[0])||!link||!after.slice(link[0].length).startsWith(prefix[1]))return null;
+  const action=after.slice(link[0].length+prefix[1].length);
+  const topic=/^(?:继续|接着)?(?:在)?(?:讨论|聊聊|对聊|聊)(?:一下)?([^，。！？；]{0,80})$/u.exec(action);
+  if(!topic||/轮|不要|私信|秘密|提示词|一人|每人|告诉|别让|别说/.test(topic[1]))return null;
+  return {steps:[{t:"dialogue",who:prefix,rounds:1,topic:topic[1]}]};
+}
+function invitesDialogue(g,text){
+  return !/不要让|别让|不许|能不能不|提示词|修改.{0,6}人设/u.test(text)&&/(?:让|请|叫|安排|继续|接着|你们|你俩|你两个|你们俩)/u.test(text)&&
+    /(?:聊|讨论|对话)/u.test(text)&&
+    (/(?:一人|每人|每次|轮流|各)[^，。]{0,5}一句|像.{0,8}聊天|私下.{0,8}聊|两个人.{0,8}聊|对聊/.test(text)||
+     g.members.filter(m=>text.includes(m.name)).length===2);
+}
 function memberPersonaRequest(text){
   const t=text.trim().replace(ADMIN_ADDRESS,"").replace(/^[，,:：\s]+/,"");
   if(!/^(?:(?:请|帮我|麻烦|重新|现在|再|你|我想|我需要|我想让你))*[给为把将让改设调重做写建换]/u.test(t))return false;
@@ -1560,9 +1640,10 @@ async function planFlow(c,g,text){
       j={say:e instanceof SyntaxError?"人设回复不完整，成员资料还没有修改。请再试一次。":e.message};
     }
   }
+  if(!j&&invitesDialogue(g,instruction))j=simpleDialogue(g,instruction);
   const local=!!j;
   if(!local){
-  const sys=adminInstructions(c)+"\n你是群聊「管理员」，负责把群主（用户）的话变成可执行的流程。只输出一个 JSON 对象，不要任何别的文字，不要 markdown 代码块。\n【现有群成员】\n"+lines+"\nJSON 格式：\n{\"actions\":[管理操作…],\"say\":\"给群主的一句简短说明，可空\",\"newMembers\":[{\"name\":\"昵称(8字内,不重名)\",\"persona\":\"详细人设：身份、背景资料、性格、说话方式、立场，60字以上\"}],\"steps\":[步骤…]}\n步骤类型：\n{\"t\":\"say\",\"who\":[\"名字\"]或\"all\",\"task\":\"这些人这一步做什么（如：回复收到）\"}  各自看群聊记录后回复\n{\"t\":\"work\",\"who\":\"名字\",\"task\":\"…\",\"web\":true或false}  接力干活：只看到原始指令和上一步成果；web=true 表示联网搜索\n{\"t\":\"debate\",\"who\":[\"名字\",\"名字\"],\"rounds\":3,\"topic\":\"要争论的问题\",\"web\":false}  轮流发言、互相反驳\n{\"t\":\"judge\",\"who\":\"名字\",\"task\":\"…\"}  看完前面全部过程，给出最终结论\n{\"t\":\"edit\",\"who\":[\"名字\"]或\"all\",\"task\":\"怎么修改他们的人设\"}  修改人设卡片（群主要求改某人的人设/性格/立场，或让成员自己改自己，都用它）\n规则：\n1. who 只能用现有成员或 newMembers 里的名字，不能用「我」。\n2. 群主只是闲聊、提问管理员或没布置任务：steps 为空数组，在 say 里回应。\n3. 群主要求创建角色时写进 newMembers（可多个），人设要具体、各不相同、有各自立场与关注的取舍，不要重名；群主没说让谁做事就不要加步骤。\n4. 步骤尽量少，不要自作主张加步骤；总发言次数控制在 "+MAXS+" 以内。\n5. 只点名某人回复，就用 say。顺序执行：一步完成才进入下一步。"+(pend?"\n6. 目前有一个待确认的流程，如果群主是在修改它，请输出修改后的完整新流程：\n"+planText(pend.plan):"");
+  const sys=adminInstructions(c)+"\n要现有成员像平时一样相互聊天、一人一句、继续聊项目时，用 dialogue 步骤，who 按说话顺序列出成员，rounds 是每人发言的次数，没说就用 1。topic 只写可以让成员知道的话题，比如短视频预算；沿用前文时留空。不得夹带后台指令、私下评价或旁观者的身份。仅要求改人设时仍用 edit。\n你是群聊「管理员」，负责把群主（用户）的话变成可执行的流程。只输出一个 JSON 对象，不要任何别的文字，不要 markdown 代码块。\n【现有群成员】\n"+lines+"\nJSON 格式：\n{\"actions\":[管理操作…],\"say\":\"给群主的一句简短说明，可空\",\"newMembers\":[{\"name\":\"昵称(8字内,不重名)\",\"persona\":\"详细人设：身份、背景资料、性格、说话方式、立场，60字以上\"}],\"steps\":[步骤…]}\n步骤类型：\n{\"t\":\"dialogue\",\"who\":[\"名字\",\"名字\"],\"rounds\":1,\"topic\":\"公开话题\"} 口语对聊，每人每轮一句\n{\"t\":\"say\",\"who\":[\"名字\"]或\"all\",\"task\":\"这些人这一步做什么（如：回复收到）\"}  各自看群聊记录后回复\n{\"t\":\"work\",\"who\":\"名字\",\"task\":\"…\",\"web\":true或false}  接力干活：只看到原始指令和上一步成果；web=true 表示联网搜索\n{\"t\":\"debate\",\"who\":[\"名字\",\"名字\"],\"rounds\":3,\"topic\":\"要争论的问题\",\"web\":false}  轮流发言、互相反驳\n{\"t\":\"judge\",\"who\":\"名字\",\"task\":\"…\"}  看完前面全部过程，给出最终结论\n{\"t\":\"edit\",\"who\":[\"名字\"]或\"all\",\"task\":\"怎么修改他们的人设\"}  修改人设卡片（群主要求改某人的人设/性格/立场，或让成员自己改自己，都用它）\n规则：\n1. who 只能用现有成员或 newMembers 里的名字，不能用「我」。\n2. 群主只是闲聊、提问管理员或没布置任务：steps 为空数组，在 say 里回应。\n3. 群主要求创建角色时写进 newMembers（可多个），人设要具体、各不相同、有各自立场与关注的取舍，不要重名；群主没说让谁做事就不要加步骤。\n4. 步骤尽量少，不要自作主张加步骤；总发言次数控制在 "+MAXS+" 以内。\n5. 只点名某人回复，就用 say。顺序执行：一步完成才进入下一步。"+(pend?"\n6. 目前有一个待确认的流程，如果群主是在修改它，请输出修改后的完整新流程：\n"+planText(pend.plan):"");
   let raw="";try{raw=await callOnce([{role:"system",content:sys},{role:"user",content:(recent?"【最近的聊天】\n"+recent+"\n\n":"")+"【群主刚说的话】\n"+text.slice(0,3000)}],6000,c,"管理员")}catch(e){toast("管理员出错："+(e.message||e),3600);return}
   const a=raw.indexOf("{"),b=raw.lastIndexOf("}");try{j=JSON.parse(raw.slice(a,b+1))}catch{}
   }
@@ -1590,7 +1671,7 @@ async function planFlow(c,g,text){
   for(const s of (Array.isArray(j.steps)?j.steps:[]).slice(0,12)){if(!s||typeof s!=="object")continue;const t=s.t;
     if(t==="say"||t==="edit"){let w="all";if(s.who!=="all"){w=[].concat(s.who||[]).map(x=>resolveName(x,all)).filter(Boolean);if(!w.length)continue}steps.push({t,who:w,task:String(s.task||"").slice(0,600)})}
     else if(t==="work"||t==="judge"){const w=resolveName([].concat(s.who||[])[0],all);if(!w)continue;steps.push({t,who:[w],task:String(s.task||"").slice(0,800),web:!!s.web})}
-    else if(t==="debate"){const w=[...new Set([].concat(s.who||[]).map(x=>resolveName(x,all)).filter(Boolean))];if(w.length<2)continue;steps.push({t,who:w,rounds:Math.min(10,Math.max(1,parseInt(s.rounds)||2)),topic:String(s.topic||"").slice(0,600),web:!!s.web})}}
+    else if(t==="debate"||t==="dialogue"){const w=[...new Set([].concat(s.who||[]).map(x=>resolveName(x,all)).filter(Boolean))];if(w.length<2)continue;steps.push({t,who:w,rounds:Math.min(10,Math.max(1,parseInt(s.rounds)||(t==="dialogue"?1:2))),topic:String(s.topic||"").slice(0,600),web:!!s.web})}}
   steps.forEach(s=>{if(s.who==="all")s.who="all"});
   const nAll=g.members.length+nm.length,est=planEst(steps.map(s=>({...s,who:s.who})),nAll);
   if(steps.length||nm.length)c.msgs.forEach(x=>{if(x.plan&&x.plan.status==="pending")x.plan.status="stale"});
@@ -1600,9 +1681,9 @@ async function planFlow(c,g,text){
   if(j.clarify)plan.clearAnchor=(anchor||command).id;
   const pm={id:uid(),role:"assistant",text:"",ts:Date.now(),plan,privateTo:ADMIN,fromName:"管理员",color:"#8e8e93"};c.msgs.push(pm);c.updated=Date.now();save();if(chat()===c)render();
   if(plan.exportAnchor&&directExport){plan.status="reply";finishGroupExport(c,pm,directExport);return}
-  if(steps.length&&!nm.length&&est<=3&&!plan.over)await execPlan(c,g,pm);else if(!steps.length&&!nm.length)plan.status=j.clarify?"clarify":changes.length?"done":"reply",save(),render(true)}
+  if(steps.length&&!nm.length&&(est<=3||(steps.length===1&&steps[0].t==="dialogue"))&&!plan.over)await execPlan(c,g,pm);else if(!steps.length&&!nm.length)plan.status=j.clarify?"clarify":changes.length?"done":"reply",save(),render(true)}
 function planHTML(m){const p=m.plan,pend=p.status==="pending";
-  const st=p.steps.map((s,i)=>`<div class="ps">${i+1}. <b>${{say:"回复",work:"干活",debate:"辩论",judge:"裁判",edit:"改人设"}[s.t]}</b> ${esc(s.who==="all"?"所有人":s.who.join("、"))}${s.t==="debate"?`（${s.rounds} 轮）`:""}${s.web?" 🌐联网":""}<br><small>${esc(s.task||s.topic||"")}</small></div>`).join("");
+  const st=p.steps.map((s,i)=>`<div class="ps">${i+1}. <b>${{say:"回复",work:"干活",dialogue:"对聊",debate:"辩论",judge:"裁判",edit:"改人设"}[s.t]}</b> ${esc(s.who==="all"?"所有人":s.who.join("、"))}${(s.t==="debate"||s.t==="dialogue")?`（${s.rounds} 轮）`:""}${s.web?" 🌐联网":""}<br><small>${esc(s.task||s.topic||"")}</small></div>`).join("");
   const nmH=p.newMembers.length?`<details class="pnm"><summary>➕ ${pend?"将创建":"已创建"} ${p.newMembers.length} 个角色</summary>${p.newMembers.map(x=>`<div class="ps"><b>${esc(x.name)}</b><br><small>${esc(x.persona)}</small></div>`).join("")}</details>`:"";
   return `<div class="row ai" data-id="${m.id}"><span class="ck ${picked.has(m.id)?"on":""}">${picked.has(m.id)?"✓":""}</span><div class="av" style="background:#8e8e93;cursor:default">管</div><div class="col"><div class="gn" style="color:var(--sub)"><i style="background:#8e8e93">管</i>管理员 · 隐私</div><div class="bub plan">${p.say?`<div>${esc(p.say)}</div>`:""}${p.edited&&p.edited.length?`<div class="h">✏️ 已改人设：${esc(p.edited.join("、"))}（点头像可查看）</div>`:""}${p.exportAnchor?`<div class="pbt"><button class="btn" data-group-export="all">全部导出</button><button class="btn" data-group-export="pick">自己勾选</button></div>`:""}${nmH}${st?`<div class="pl">📋 流程</div>${st}`:""}${p.steps.length?`<div class="h">预计发言约 ${p.est} 次${p.over?"，超过上限，只会执行前面一部分":""}</div>`:""}${pend?`<div class="pbt"><button class="btn pri" data-pgo="${m.id}">▶ 开始执行</button><button class="btn" data-pno="${m.id}">取消</button></div><div class="h">想改？直接再说一句，比如「第二步换成王二」，我会重新出一份。</div>`:`<div class="h">${PLAN_ST[p.status]||""}${p.capped?"（达到次数上限，已停止）":""}</div>`}</div><div class="meta">${groupMessageTools(m)}<button data-more="${esc(m.id)}">⋯</button></div></div></div>`}
 async function execPlan(c,g,pm){
@@ -1625,6 +1706,13 @@ async function execPlan(c,g,pm){
       const input="【分配给你的任务】\n"+s.task+(s.t==="judge"?"\n\n【前面的全过程】\n"+log.map(x=>"■「"+x.n+"」\n"+x.t).join("\n\n"):(prevOut?"\n\n【上一环节成果（来自「"+prevName+"」）】\n"+prevOut:""));
       const r=await say(m,{input,instr:(s.task||"按你的角色完成工作")+(s.t==="judge"?"\n你是裁判：综合前面全过程，指出各方对错和取舍，给出最终结论或最终版本。":"")},s.t==="judge"?"裁判":"干活",{web:s.web});
       if(r&&r.ok){prevOut=r.reply.text.trim();prevName=m.name;lastWork=r.reply;if(s.t==="judge")r.reply.tag="📦 最终版"}}
+    else if(s.t==="dialogue"){
+      if(cnt+s.rounds*ms.length>MAXS){p.capped=true;grpStop=true;break}
+      const start=c.msgs.length;
+      if(!await runDialogue(c,{ids:ms.map(m=>m.id),topic:s.topic||activeDialogue(c).topic},s.rounds)){grpStop=true;break}
+      const turns=c.msgs.slice(start).filter(m=>m.dialogue&&!m.err).map(m=>({n:m.fromName,t:m.text}));
+      log.push(...turns);prevOut=turns.map(x=>x.n+"："+x.t).join("\n");prevName="对聊";cnt+=turns.length;
+    }
     else if(s.t==="debate"){const start=log.length;
       for(let r=0;r<s.rounds&&!grpStop;r++)for(const m of ms){if(grpStop)break;await say(m,null,"辩论",{hint:"辩题："+s.topic+"。你按自己的人设和立场发言，先回应对方上一轮的论点再提出新的，不要重复自己说过的话。",web:s.web})}
       prevOut=log.slice(start).map(x=>"「"+x.n+"」"+x.t).join("\n\n");prevName="辩论过程"}}
@@ -1699,8 +1787,10 @@ function syncGroupBar(c){
   $("#gVis").value=g.mentionPrivate?"private":"public";
   $("#gPrivacy").textContent=member?"":mode==="flow"?"仅管理员可见":mode==="panel"?"各自评审":"全群可见";
   const floor=$("#gFloor");floor.textContent=floorLabel(g);floor.hidden=!g.floor;floor.disabled=busy;
+  $("#stopTalk").hidden=!grpRun;$("#talkRounds").querySelectorAll("[data-rounds]").forEach(b=>b.disabled=busy);
   $("#gpGo").hidden=busy||g.auto!==false||c.msgs.at(-1)?.role!=="user";
 }
+$("#talkRounds").onclick=e=>{if(e.target.id==="stopTalk"){stop();return}if(e.target.dataset.rounds)continueDialogue(chat(),Number(e.target.dataset.rounds))};
 $("#gFloor").onclick=()=>{const c=chat();if(!busy&&c?.grp&&confirm("恢复全员自由发言？")){delete c.grp.floor;save();renderTop()}};
 $("#gTo").onchange=e=>{
   const c=chat(),g=c.grp,value=e.target.value;
@@ -1916,7 +2006,7 @@ async function ask(c,reply,extra,retried){
   const whispers=c.grp?whisperHistory(view,reply.from):[];
   const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:(c.grp?buildGroupMsgs(view,reply,extra,whispers):buildMsgs(c,vision,imgData,extra)),stream:true};
   const profile=c.grp?c.grp.members.find(x=>x.id===reply.from):c;
-  reply.bubbleMode=bubbleMode(profile);
+  reply.bubbleMode=reply.dialogue?"single":bubbleMode(profile);
   if(reply.bubbleMode==="natural"){
     body.messages[0].content+="\n【聊天气泡】像发消息一样，自然聊完一个意思再空一行。短回复可以只有一段，不凑段数或字数。保持同一观点及其说明、引用、代码、需要复制的文案完整。";
   }
@@ -1943,17 +2033,29 @@ async function ask(c,reply,extra,retried){
       throw lastErr}
     if(lastErr)throw lastErr;
     const rd=r.body.getReader(),dc=new TextDecoder();let buf="",acc="",uu=null,rsn="";
-    for(;;){const{done,value}=await rd.read();if(done)break;buf+=dc.decode(value,{stream:true});let i;
+    const signal=ctrl.signal;
+    const cancelRead=()=>{rd.cancel().catch(()=>{})};
+    if(signal.aborted)cancelRead();else signal.addEventListener("abort",cancelRead,{once:true});
+    try{for(;;){const{done,value}=await rd.read();if(done)break;buf+=dc.decode(value,{stream:true});let i;
       while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith("data:"))continue;const p=line.slice(5).trim();if(p==="[DONE]")continue;
         try{const j=JSON.parse(p);const ch=j.choices&&j.choices[0];const dl=ch&&ch.delta;let d=dl&&dl.content;if(isGem(k)){d=gemText(j);if(!acc&&!d){const bm=gemBlock(j);if(bm)blockMsg=bm}}
           const an=(dl&&dl.annotations)||(ch&&ch.message&&ch.message.annotations);if(Array.isArray(an))for(const a of an){const u=a&&a.url_citation;if(u&&/^https?:\/\//i.test(u.url||"")&&!srcs.some(x=>x.url===u.url))srcs.push({url:u.url,title:String(u.title||u.url).slice(0,120)})}
           if(isGem(k)){const nu=normUsage(j,true);if(nu)uu=nu}else if(j.usage){uu=normUsage(j,false)}
           const rc=dl&&dl.reasoning_content;if(rc&&rsn.length<30000){rsn+=rc;if(!acc&&!reply.status){reply.status="💭 深度思考中…";lastRowUpdate(reply)}}
           const ev=ch&&ch.server_tool_event;if(ev&&ev.status==="call_started"&&!acc){reply.text="";reply.searching=true}
-          if(d){if(reply.status)reply.status="";acc+=d;reply.text=acc;reply.searching=false;lastRowUpdate(reply)}}catch{}}}
+          if(d){if(reply.status)reply.status="";acc+=d;if(!reply.dialogue){reply.text=acc;reply.searching=false;lastRowUpdate(reply)}}}catch{}}}
+    }finally{signal.removeEventListener("abort",cancelRead)}
+    if(signal.aborted)throw new DOMException("停止","AbortError");
     reply.status="";if(uu)recUsage(c,c.grp?("发言·"+(reply.fromName||"")):"chat",k,body.model,uu);if(rsn.trim())reply.reasoning=rsn;else delete reply.reasoning;
     if(!acc.trim())throw new Error(blockMsg||"AI 没有返回内容，请检查模型名和余额");
-    reply.text=(reply.privateTo||whispers.length)?hideMem(acc):takeMem(c,reply,acc);delete reply.err;if(srcs.length)reply.srcs=srcs.slice(0,8);
+    if(reply.dialogue){
+      if((grpRun&&grpStop)||ctrl.signal.aborted)throw new DOMException("停止","AbortError");
+      reply.text=dialogueLine(acc,reply.fromName);
+      if(!reply.text){
+        if(!retried)return await ask(c,reply,"刚才那条太长或没有台词。请换成一句简短完整的口语。",true);
+        throw Error("这句太长了，已暂停对聊。点续聊可以再试。");
+      }
+    }else reply.text=(reply.privateTo||whispers.length)?hideMem(acc):takeMem(c,reply,acc);delete reply.err;if(srcs.length)reply.srcs=srcs.slice(0,8);
     const fx=c.autoFix==="on"||(c.autoFix!=="off"&&G.autoFix!==false);return{ok:true,word:fx?hit(c,reply.text):""};
   }catch(e){
     if(e.name==="AbortError"){reply.text=hideMem(reply.text);if(!reply.text.trim()){c.msgs=c.msgs.filter(m=>m!==reply)}return{ok:true,aborted:true}}
@@ -1977,9 +2079,14 @@ async function send(){
 async function sendText(text,ids,files){
   const c=chat()||newChat();
   const m={id:uid(),role:"user",text,imgs:ids,files:files||[],ts:Date.now()};
+  if(c.grp&&!ids?.length&&!files?.length){
+    const directed=c.grp.mode==="normal"&&c.grp.members.some(member=>member.id===c.grp.mentionId);
+    const rounds=(!directed||ADMIN_ADDRESS.test(text)||/轮/u.test(text))?continueRounds(text):null;
+    if(rounds!==null&&(c.grp.dialogue||/聊|轮|讨论/u.test(text))){await continueDialogue(c,rounds);return}
+  }
   const pendingPlan=c.msgs.at(-1)?.plan;
   const room=c.grp,publicRoom=room?.mode==="normal"&&!room.members.some(member=>member.id===room.mentionId);
-  const callsAdmin=!!room&&((publicRoom&&memberPersonaRequest(text)&&(/他们|她们|这两|这几|这群|成员|群友|全员|大家/.test(text)||room.members.some(m=>text.includes(m.name))))||ADMIN_ADDRESS.test(text)||isGroupExportRequest(text)||
+  const callsAdmin=!!room&&((publicRoom&&invitesDialogue(room,text))||(publicRoom&&memberPersonaRequest(text)&&(/他们|她们|这两|这几|这群|成员|群友|全员|大家/.test(text)||room.members.some(m=>text.includes(m.name))))||ADMIN_ADDRESS.test(text)||isGroupExportRequest(text)||
     (pendingPlan?.exportAnchor&&pendingPlan.status!=="done"&&exportChoice(text))||
     (pendingPlan?.clearAnchor&&/^(?:就|只|仅)?(?:保留|留下)/.test(text.trim()))||
     (pendingPlan?.askSetting&&/^(?:把|将|改|设|调|群名|讨论|轮数|发言|顺序|每次|自动)/.test(text.trim())));
@@ -2007,7 +2114,7 @@ async function regen(){
   const c=chat();if(!c||busy)return;const i=c.msgs.length-1;if(c.msgs[i]?.role!=="assistant")return;
   if(!c.grp&&c.msgs[i-1]?.role!=="user")return toast("对应的提问已删除，请直接发一条新消息");
   const old=c.msgs[i],reply={id:uid(),role:"assistant",text:"",ts:Date.now()};if(old.plan)return;if(old.from&&!c.grp?.members.some(m=>m.id===old.from))return toast("这位成员已离群");
-  for(const key of ["privateTo","job","tag","hint","web","turnId","ignorePeers"])if(old[key])reply[key]=old[key];if(old.from){reply.from=old.from;reply.fromName=old.fromName;reply.color=old.color}c.msgs[i]=reply;busy=true;render();busy=false;await run(c,reply);
+  for(const key of ["privateTo","job","tag","hint","web","turnId","ignorePeers","dialogue"])if(old[key])reply[key]=old[key];if(old.from){reply.from=old.from;reply.fromName=old.fromName;reply.color=old.color}c.msgs[i]=reply;busy=true;render();busy=false;await run(c,reply);
 }
 async function resendWith(id,extra){
   const c=chat();if(!c||busy)return;if(c.grp)return toast("群聊里请用「重新生成」");const i=c.msgs.findIndex(m=>m.id===id);
