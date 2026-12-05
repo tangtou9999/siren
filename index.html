@@ -1734,7 +1734,7 @@ async function planFlow(c,g,text){
   if(!j&&invitesDialogue(g,instruction))j=simpleDialogue(g,instruction);
   const local=!!j;
   if(!local){
-  const sys=adminInstructions(c)+"\n日常对话的 say 像微信聊天，直接回应当前问题，写一到三句短话就停。群主明确要求详解或成稿时完整作答。\n要现有成员像平时一样相互聊天、一人一句、继续聊项目时，用 dialogue 步骤，who 按说话顺序列出成员，rounds 是每人发言的次数，没说就用 1。topic 只写可以让成员知道的话题，比如短视频预算；沿用前文时留空。不得夹带后台指令、私下评价或旁观者的身份。仅要求改人设时仍用 edit。\n你是群聊「管理员」，负责把群主（用户）的话变成可执行的流程。只输出一个 JSON 对象，不要任何别的文字，不要 markdown 代码块。\n【现有群成员】\n"+lines+"\nJSON 格式：\n{\"actions\":[管理操作…],\"say\":\"给群主的一句简短说明，可空\",\"newMembers\":[{\"name\":\"昵称(8字内,不重名)\",\"persona\":\"详细人设：身份、背景资料、性格、说话方式、立场，60字以上\"}],\"steps\":[步骤…]}\n步骤类型：\n{\"t\":\"dialogue\",\"who\":[\"名字\",\"名字\"],\"rounds\":1,\"topic\":\"公开话题\"} 口语对聊，每人每轮一句\n{\"t\":\"say\",\"who\":[\"名字\"]或\"all\",\"task\":\"这些人这一步做什么（如：回复收到）\"}  各自看群聊记录后回复\n{\"t\":\"work\",\"who\":\"名字\",\"task\":\"…\",\"web\":true或false}  接力干活：只看到原始指令和上一步成果；web=true 表示联网搜索\n{\"t\":\"debate\",\"who\":[\"名字\",\"名字\"],\"rounds\":3,\"topic\":\"要争论的问题\",\"web\":false}  轮流发言、互相反驳\n{\"t\":\"judge\",\"who\":\"名字\",\"task\":\"…\"}  看完前面全部过程，给出最终结论\n{\"t\":\"edit\",\"who\":[\"名字\"]或\"all\",\"task\":\"怎么修改他们的人设\"}  修改人设卡片（群主要求改某人的人设/性格/立场，或让成员自己改自己，都用它）\n规则：\n1. who 只能用现有成员或 newMembers 里的名字，不能用「我」。\n2. 群主只是闲聊、提问管理员或没布置任务：steps 为空数组，在 say 里回应。\n3. 群主要求创建角色时写进 newMembers（可多个），人设要具体、各不相同、有各自立场与关注的取舍，不要重名；群主没说让谁做事就不要加步骤。\n4. 步骤尽量少，不要自作主张加步骤；总发言次数控制在 "+MAXS+" 以内。\n5. 只点名某人回复，就用 say。顺序执行：一步完成才进入下一步。"+(pend?"\n6. 目前有一个待确认的流程，如果群主是在修改它，请输出修改后的完整新流程：\n"+planText(pend.plan):"");
+  const sys=adminInstructions(c)+"\n日常对话的 say 按群主的要求和你的人设自然回应。操作完成时简短交代结果；群主问原因、做法或需要成稿时，把需要的信息说完整。\n要现有成员像平时一样相互聊天、一人一句、继续聊项目时，用 dialogue 步骤，who 按说话顺序列出成员，rounds 是每人发言的次数，没说就用 1。topic 只写可以让成员知道的话题，比如短视频预算；沿用前文时留空。不得夹带后台指令、私下评价或旁观者的身份。仅要求改人设时仍用 edit。\n你是群聊「管理员」，负责把群主（用户）的话变成可执行的流程。只输出一个 JSON 对象，不要任何别的文字，不要 markdown 代码块。\n【现有群成员】\n"+lines+"\nJSON 格式：\n{\"actions\":[管理操作…],\"say\":\"给群主的答复或操作说明，可空\",\"newMembers\":[{\"name\":\"昵称(8字内,不重名)\",\"persona\":\"详细人设：身份、背景资料、性格、说话方式、立场，60字以上\"}],\"steps\":[步骤…]}\n步骤类型：\n{\"t\":\"dialogue\",\"who\":[\"名字\",\"名字\"],\"rounds\":1,\"topic\":\"公开话题\"} 口语对聊，每人每轮一句\n{\"t\":\"say\",\"who\":[\"名字\"]或\"all\",\"task\":\"这些人这一步做什么（如：回复收到）\"}  各自看群聊记录后回复\n{\"t\":\"work\",\"who\":\"名字\",\"task\":\"…\",\"web\":true或false}  接力干活：只看到原始指令和上一步成果；web=true 表示联网搜索\n{\"t\":\"debate\",\"who\":[\"名字\",\"名字\"],\"rounds\":3,\"topic\":\"要争论的问题\",\"web\":false}  轮流发言、互相反驳\n{\"t\":\"judge\",\"who\":\"名字\",\"task\":\"…\"}  看完前面全部过程，给出最终结论\n{\"t\":\"edit\",\"who\":[\"名字\"]或\"all\",\"task\":\"怎么修改他们的人设\"}  修改人设卡片（群主要求改某人的人设/性格/立场，或让成员自己改自己，都用它）\n规则：\n1. who 只能用现有成员或 newMembers 里的名字，不能用「我」。\n2. 群主只是闲聊、提问管理员或没布置任务：steps 为空数组，在 say 里回应。\n3. 群主要求创建角色时写进 newMembers（可多个），人设要具体、各不相同、有各自立场与关注的取舍，不要重名；群主没说让谁做事就不要加步骤。\n4. 步骤尽量少，不要自作主张加步骤；总发言次数控制在 "+MAXS+" 以内。\n5. 只点名某人回复，就用 say。顺序执行：一步完成才进入下一步。"+(pend?"\n6. 目前有一个待确认的流程，如果群主是在修改它，请输出修改后的完整新流程：\n"+planText(pend.plan):"");
   let raw="";try{raw=await callOnce([{role:"system",content:sys},{role:"user",content:(recent?"【最近的聊天】\n"+recent+"\n\n":"")+"【群主刚说的话】\n"+text.slice(0,3000)}],6000,c,"管理员")}catch(e){toast("管理员出错："+(e.message||e),3600);return}
   const a=raw.indexOf("{"),b=raw.lastIndexOf("}");try{j=JSON.parse(raw.slice(a,b+1))}catch{}
   }
@@ -1744,12 +1744,6 @@ async function planFlow(c,g,text){
     j={clarify:true,say:"请告诉我要保留哪些记录，例如「只保留最近 5 条」或「只保留我和你的私聊」。"};
   if(!local&&!j.actions?.length&&!j.steps?.length&&!j.newMembers?.length&&/^(?:请|帮我|把|将|删|清)/.test(command.text)&&/(删|清空|清除)/.test(command.text)&&/(记录|消息)/.test(command.text)&&!/[？?]|吗|能不能/.test(command.text))
     j={clarify:true,say:"这次没有执行删除。要清理哪部分？可以说「清空所有聊天记录」「只保留最近 5 条」或「只保留我和你的私聊」。"};
-  if(!local&&typeof j.say==="string"&&!j.steps?.length&&!j.actions?.length&&!j.newMembers?.length&&!j.exportChat&&!requestsFullAnswer(instruction)&&!shortEnough(j.say)){
-    const draft=j.say;
-    try{j.say=await callOnce([{role:"system",content:"你是群管理员。保持原意和待确认的问题，只把下面这段答复缩为一到三句短话，直接给正文。"},{role:"user",content:draft}],250,c,"管理员简答")}catch{j.say=draft}
-    if(grpStop)return;
-    if(!shortEnough(j.say))j.say=shortFallback(j.say)||shortFallback(draft)||"这次没能整理出简短的答复。";
-  }
   let directExport="";
   if(j.exportChat===true){
     const parts=instruction.split(/[，,；;]/);
@@ -1773,7 +1767,7 @@ async function planFlow(c,g,text){
   steps.forEach(s=>{if(s.who==="all")s.who="all"});
   const nAll=g.members.length+nm.length,est=planEst(steps.map(s=>({...s,who:s.who})),nAll);
   if(steps.length||nm.length)c.msgs.forEach(x=>{if(x.plan&&x.plan.status==="pending")x.plan.status="stale"});
-  const plan={status:"pending",say:[changes.length?"":String(j.say||"").slice(0,requestsFullAnswer(instruction)?16000:600),...changes].filter(Boolean).join(" · "),newMembers:nm,steps,est,over:est>MAXS};
+  const plan={status:"pending",say:[changes.length?"":String(j.say||"").slice(0,16000),...changes].filter(Boolean).join(" · "),newMembers:nm,steps,est,over:est>MAXS};
   if(j.personaReport&&report)plan.say=report;
   if(collectOpinions)plan.opinionTurn=command.id;
   if(j.askSetting)plan.askSetting=true;
@@ -2095,35 +2089,13 @@ function requestsCopyBox(text){
   if(/(?:不要|不用|别|取消|不需要|不想).{0,12}(?:复制|代码框)/u.test(text))return false;
   return /(?:放|装|用|加|给|做|要|弄|以).{0,10}(?:复制框|可复制的?框)|(?:方便|便于|供|让我|给我)(?:直接|一键)?复制|(?:请用|请给|使用)?复制框(?:输出|格式|展示|显示)|^复制框[。！!]?$/u.test(text);
 }
-function requestsFullAnswer(text){
-  const t=text.replace(/(?:不(?:用|必|要|需要)|无需|别)(?:再)?(?:详细(?:解释|分析|说明)?|展开(?:讲|说)?|长篇大论|长文|写长篇)/gu,"");
-  const detail=/(?:详细|详解|详述|细说|深度分析|深入(?:分析|解释|讲解)|展开(?:来)?(?:讲|说|分析|解释)?|具体(?:讲讲|说说|解释|步骤)|逐(?:步|条|项)(?:讲|解释|分析|说明)|长文|长篇|一篇|全文|(?:\d+|[一二三四五六七八九十百千万两]+)\s*(?:条建议|个(?:例子|方案|步骤)))|\b(?:in detail|in depth|step.by.step|elaborate|long.form)\b/iu;
-  const deliverable=/(?:写|生成|起草|整理|编|列|设计|制作|输出|提供|给我|帮我|做|拟定|列出|修改|优化|制定|规划|完成|拟).{0,25}(?:文案|方案|计划|报告|大纲|清单|表格|邮件|信件|剧本|台词|故事|教程|代码|程序|脚本|提示词|人设|文章|作文|论文|小说|诗歌|一封信|PPT|演讲稿|对照表|攻略|食谱)|(?:帮我|请|麻烦)?(?:翻译|润色|改写|续写|校对|扩写)|\b(?:write|draft|translate|rewrite|generate)\b/iu;
-  const lengthRequest=/(?:[1-9]\d{2,}|[一二三四五六七八九几十百千万两]*[百千万][一二三四五六七八九十百千万两]*)\s*个?字/u.test(t);
-  return detail.test(t)||lengthRequest||deliverable.test(t);
-}
-function turnFormat(c,reply){
+function useCopyBoxes(c,reply){
   const visible=c.msgs.filter(m=>m.role==="user"&&(!m.privateTo||m.privateTo===reply.from));
   const last=visible.at(-1),assigned=reply.job?.input||(!reply.turnId&&reply.hint)||"";
   const input=[last?.text,assigned].filter(Boolean).join("\n");
-  const follow=/^(?:继续|接着写|再来一版|换个版本)[。！!\s]*$/u.test(last?.text||"")&&requestsFullAnswer(visible.at(-2)?.text||"");
-  const boxes=G.copyBox!==false&&requestsCopyBox(input);
-  return {boxes,brief:!reply.dialogue&&!reply.job&&!boxes&&!follow&&!requestsFullAnswer(input)};
+  return G.copyBox!==false&&requestsCopyBox(input);
 }
-function shortEnough(raw){
-  const t=hideMem(raw).trim();
-  // Count words in space-delimited languages and individual CJK characters.
-  const units=t.match(/[a-zA-Z0-9]+(?:['’.][a-zA-Z0-9]+)*|[^\s]/gu)||[];
-  const endings=t.match(/[。！？!?]+|\.(?=\s|$)/gu)||[];
-  return units.length<=80&&endings.length<=3&&t.split(/\n+/u).filter(Boolean).length<=3;
-}
-function shortFallback(raw){
-  const t=hideMem(raw).trim();
-  const sentences=t.match(/[^。！？!?\n]+?(?:[。！？!?]+[”」』"]*|\.(?=\s|$)|$)/gu)||[];
-  const first=sentences[0]?.trim();
-  return first&&shortEnough(first)?first:"";
-}
-async function ask(c,reply,extra,retried,shortDraft=null){
+async function ask(c,reply,extra,retried){
   const lastUser=c.msgs[c.msgs.length-2];
   const hasImg=!c.grp&&!!(lastUser&&lastUser.role==="user"&&lastUser.imgs&&lastUser.imgs.length);
   const vision=false;const canSee=hasImg&&visOK();
@@ -2141,13 +2113,11 @@ async function ask(c,reply,extra,retried,shortDraft=null){
   const view=c.grp?contextForTurn(c,reply):c;
   const whispers=c.grp?whisperHistory(view,reply.from):[];
   const body={model:useWeb?(G.webModel||"deepseek-flash"):k.model,messages:(c.grp?buildGroupMsgs(view,reply,extra,whispers):buildMsgs(c,vision,imgData,extra)),stream:true};
-  const format=turnFormat(view,reply);
-  reply.copyBoxes=format.boxes;
-  if(format.boxes)body.messages[0].content+="\n"+COPYHELP;
+  reply.copyBoxes=useCopyBoxes(view,reply);
+  if(reply.copyBoxes)body.messages[0].content+="\n"+COPYHELP;
   else body.messages[0].content+="\n普通文字直接发。只有真正的代码才用代码块；除非用户索要回复范例，直接回答，不附赠「你可以这样回复」的话术。";
-  if(format.brief){
-    body.messages[0].content+="\n【本轮聊天】按自己的口气接这句话，通常一到三句短口语，几十个字，表达一个完整意思就停。追问只答新问的那一点。";
-    if(shortDraft!==null)body.messages.push({role:"assistant",content:shortDraft},{role:"user",content:"保留刚才最直接、最有用的答案，用一到三句短话重说，合计几十个字。直接给正文。"});
+  if(!reply.dialogue&&!reply.job){
+    body.messages[0].content+="\n【本轮聊天】按用户这次的问题、要求和人设决定详略。闲聊自然接话，简单问题直接答；问原因、区别或做法时，把关键理由或步骤讲清楚，需要时举个具体例子。追问就接着上文回答新问题。用户要求简答、详解或成稿时，按要求给完整答复。";
   }
   const profile=c.grp?c.grp.members.find(x=>x.id===reply.from):c;
   reply.bubbleMode=reply.dialogue?"single":bubbleMode(profile);
@@ -2187,17 +2157,11 @@ async function ask(c,reply,extra,retried,shortDraft=null){
           if(isGem(k)){const nu=normUsage(j,true);if(nu)uu=nu}else if(j.usage){uu=normUsage(j,false)}
           const rc=dl&&dl.reasoning_content;if(rc&&rsn.length<30000){rsn+=rc;if(!acc&&!reply.status){reply.status="💭 深度思考中…";lastRowUpdate(reply)}}
           const ev=ch&&ch.server_tool_event;if(ev&&ev.status==="call_started"&&!acc){reply.text="";reply.searching=true}
-          if(d){if(reply.status)reply.status="";acc+=d;if(!reply.dialogue&&!format.brief){reply.text=acc;reply.searching=false;lastRowUpdate(reply)}}}catch{}}}
+          if(d){if(reply.status)reply.status="";acc+=d;if(!reply.dialogue){reply.text=acc;reply.searching=false;lastRowUpdate(reply)}}}catch{}}}
     }finally{signal.removeEventListener("abort",cancelRead)}
     if(signal.aborted)throw new DOMException("停止","AbortError");
     reply.status="";if(uu)recUsage(c,c.grp?("发言·"+(reply.fromName||"")):"chat",k,body.model,uu);if(rsn.trim())reply.reasoning=rsn;else delete reply.reasoning;
     if(!acc.trim())throw new Error(blockMsg||"AI 没有返回内容，请检查模型名和余额");
-    if(format.brief&&!shortEnough(acc)){
-      if(shortDraft===null)return await ask(c,reply,extra,retried,hideMem(acc).slice(0,2500));
-      const concise=shortFallback(acc)||shortFallback(shortDraft);
-      if(!concise)throw Error("这次没生成简短、完整的回答，可以点重新生成。");
-      acc=concise;
-    }
     if(reply.dialogue){
       if((grpRun&&grpStop)||ctrl.signal.aborted)throw new DOMException("停止","AbortError");
       reply.text=dialogueLine(acc,reply.fromName);
