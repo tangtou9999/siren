@@ -641,6 +641,7 @@ html,body,#app{background:var(--navbg)}
           <button type="button" class="btn" id="avatarPoolAdd">上传头像</button>
           <div id="avatarPoolList"></div>
           <div id="avatarMove" hidden></div>
+          <button type="button" class="btn" id="undoPoolRemove" hidden>撤销上次移除</button>
         </div>
       </div>
     </details>
@@ -867,7 +868,7 @@ function renameChat(id){const c=S.chats.find(x=>x.id===id);if(!c)return;const n=
 /* ---------- 面板开关 ---------- */
 const sheets=["#sGG","#sMC","#sMenu","#sMem","#sSum","#sUse","#sGrp","#sGen","#sEdit","#sChat","#sTpl","#sSet"];
 function show(el){$("#mask").classList.add("show");$(el).classList.add("show")}
-function closeAll(){try{if($("#q").value){$("#q").value="";renderDrawer()}}catch{}["#drawer",...sheets].forEach(s=>$(s).classList.remove("show"));$("#mask").classList.remove("show")}
+function closeAll(){document.querySelectorAll("[data-avatar-draft]").forEach(b=>delete b.dataset.avatarDraft);try{if($("#q").value){$("#q").value="";renderDrawer()}}catch{}["#drawer",...sheets].forEach(s=>$(s).classList.remove("show"));$("#mask").classList.remove("show")}
 let snapG="";
 function cancelSet(){try{const o=JSON.parse(snapG);G.groups=o.g;G.winTpls=o.w}catch{}dP=[];closeAll()}
 $("#mask").onclick=()=>{if($("#sSet").classList.contains("show"))cancelSet();else closeAll()};
@@ -896,7 +897,7 @@ function fillChatSheet(){const c=chat();if(!c)return;fixChat(c);$("#cGender").va
 function readChatSheet(c){const oldGender=memberGender(c);c.gender=$("#cGender").value;readBubbleSettings("cBubble",c);c.title=$("#cName").value.trim().slice(0,40)||"新窗口";c.persona=$("#cPersona").value;updateGenderAvatar(c,S.chats,oldGender);c.useG=$("#cUseG").checked;c.useGR=$("#cUseGR").checked;c.rules={max:Math.max(0,parseInt($("#rMax").value)||0),ban:$("#rBan").value.trim(),first:$("#rFirst").checked,out:$("#rOut").checked};c.autoFix=$("#cFix").value;c.remind=$("#cRemind").value;c.group=(G.groups[+$("#cGroup").value]||{}).name||"";c.ctx=numOr($("#cCtx").value,1,200);c.head=numOr($("#cHead").value,0,50);c.temp=numOr($("#cTemp").value,0,2,true);c.topp=numOr($("#cTopp").value,0.1,1,true)}
 $("#ttl").onclick=()=>{const c=chat();if(!c)return;if(c.grp){if(busy)return toast("先停止再改群设置");openGrp(c);return}fillChatSheet();show("#sChat")};
 $("#cCancel").onclick=closeAll;
-$("#cClose").onclick=()=>{const c=chat();if(c){readChatSheet(c);save();render(true)}closeAll()};
+$("#cClose").onclick=()=>{const c=chat();if(c){commitAvatarDraft("c");readChatSheet(c);save();render(true)}closeAll()};
 $("#cPre").onclick=e=>{const k=e.target.dataset.p;if(!k)return;if(k==="glob"){$("#cTemp").value="";$("#cTopp").value=""}else{$("#cTemp").value=PRE[k][0];$("#cTopp").value=PRE[k][1]}};
 $("#cTplSave").onclick=()=>{const c=chat();if(!c)return;readChatSheet(c);const n=prompt("模板名称",c.title);if(!n||!n.trim())return;const t={name:n.trim().slice(0,30)};TPLKEYS.forEach(k=>t[k]=JSON.parse(JSON.stringify(c[k])));G.winTpls.push(t);saveG();save();fillTplSel();toast("已存为模板")};
 $("#cTplApply").onclick=()=>{const c=chat(),t=G.winTpls[+$("#cTplSel").value];if(!c||!t)return toast("还没有模板");if(!confirm("套用会覆盖本窗口的人设、规则、提醒、历史条数和随机度设置（聊天记录不变）。继续？"))return;const title=c.title,oldGender=memberGender(c);applyTpl(c,t);c.title=title;updateGenderAvatar(c,S.chats,oldGender);save();fillChatSheet();toast("已套用")};
@@ -1950,7 +1951,7 @@ function renderMC(){const c=chat();if(!c||!c.grp)return;const g=c.grp,body=$("#m
    <div class="f"><label>联网搜索（仅 DeepSeek 接口可用）</label><select id="mcWeb"><option value="">关闭</option><option value="on"${m.web==="on"?" selected":""}>开启</option></select></div>
    <div class="f"><label>用哪个接口</label><select id="mcPid">${popts(m.pid)}</select></div>
    <div class="r2"><div class="f"><label>模型名（留空用默认）</label><input id="mcModel" value="${esc(m.model)}" autocapitalize="off" autocorrect="off"></div><div class="f"><label>随机度（可选）</label><input id="mcTemp" type="number" min="0" max="2" step="0.1" value="${esc(m.temp)}" inputmode="decimal"></div></div>
-   <button class="btn dan" id="mcDel" style="width:100%">把 ta 移出群</button>`;$("#mcGender").value=memberGender(m);showBubbleSettings("mcBubble",m)}
+   <button class="btn dan" id="mcDel" style="width:100%">把 ta 移出群</button>`;$("#mcGender").value=memberGender(m);showBubbleSettings("mcBubble",m);refreshAvatarControl(m.id)}
 new MutationObserver(()=>fillAvs($("#mcBody"))).observe($("#mcBody"),{childList:true});
 $("#mcClose").onclick=()=>{if(mcId){mcId=null;renderMC()}else closeAll()};
 $("#mcBody").addEventListener("click",e=>{const c=chat();if(!c||!c.grp)return;const g=c.grp;
@@ -1963,16 +1964,15 @@ $("#mcBody").addEventListener("click",e=>{const c=chat();if(!c||!c.grp)return;co
     const m=g.members.find(x=>x.id===mcId),gender=$("#mcGender").value;
     const id=nextPoolAvatar(m,g.members,gender);
     if(!id)return toast(noAvatarMessage(gender));
-    const old=m.avImg;m.avImg=id;m.gender=gender;releaseAvatar(old);save();
-    const preview=$("#mcBody .av");preview.dataset.avimg=id;avApply(preview);render(true);return;
+    m.gender=gender;setAv(mcId,id);return;
   }
   if(e.target.id==="mcAvUp"){avPick(mcId);return}
-  if(e.target.id==="mcAvClr"){const m=g.members.find(x=>x.id===mcId);if(m&&m.avImg)setAv(mcId,"");return}
+  if(e.target.id==="mcAvClr"){toggleAvatarDraft(mcId);return}
   if(e.target.id==="mcAdd"){if(g.members.length>=20)return toast("最多 20 个成员");let n=g.members.length+1,nm="新成员"+n;while(g.members.some(x=>x.name===nm))nm="新成员"+(++n);const m={id:uid(),name:nm,persona:"",pid:"",model:"",temp:"",web:"",color:GCOL[g.members.length%GCOL.length]};assignPoolAvatar(m,g.members);g.members.push(m);save();renderTop();mcId=m.id;renderMC();return}
   if(e.target.id==="mcDel"){if(g.members.length<=2)return toast("群里至少要有 2 个成员");const m=g.members.find(x=>x.id===mcId);if(m&&confirm("把「"+m.name+"」移出群？（聊天记录保留）")){g.members=g.members.filter(x=>x.id!==mcId);save();mcId=null;renderMC();render(true)}}});
 $("#mcSave").onclick=()=>{const c=chat();if(!c||!c.grp||!mcId)return;const g=c.grp,m=g.members.find(x=>x.id===mcId);if(!m)return;
   const n=$("#mcName").value.trim();if(!n)return toast("昵称不能为空");if(n==="我"||n==="管理员")return toast("昵称不能叫「"+n+"」");if(g.members.some(x=>x.id!==m.id&&x.name===n))return toast("昵称不能重复");
-  const oldGender=memberGender(m);readBubbleSettings("mcBubble",m);m.gender=$("#mcGender").value;m.name=n;m.persona=$("#mcPersona").value.trim();updateGenderAvatar(m,g.members,oldGender);m.web=$("#mcWeb").value;m.pid=$("#mcPid").value;m.model=$("#mcModel").value.trim();m.temp=$("#mcTemp").value;
+  commitAvatarDraft(mcId);const oldGender=memberGender(m);readBubbleSettings("mcBubble",m);m.gender=$("#mcGender").value;m.name=n;m.persona=$("#mcPersona").value.trim();updateGenderAvatar(m,g.members,oldGender);m.web=$("#mcWeb").value;m.pid=$("#mcPid").value;m.model=$("#mcModel").value.trim();m.temp=$("#mcTemp").value;
   c.msgs.forEach(x=>{if(x.from===m.id)x.fromName=n});c.updated=Date.now();save();mcId=null;renderMC();render(true);toast("已保存")};
 /* 模式条 */
 const groupWorkNames={debate:"轮流讨论",pipeline:"依次接力",panel:"独立评审"};
@@ -2039,7 +2039,7 @@ function assignPoolAvatar(person,peers){
   if(!person.avImg)person.avImg=nextPoolAvatar(person,peers);
 }
 function updateGenderAvatar(person,peers,oldGender){
-  if(oldGender===memberGender(person))return;
+  if(oldGender===memberGender(person)||(!person.avImg&&person.removedAv))return;
   if(person.avImg&&!(G.avatarPool||[]).includes(person.avImg))return;
   if(person.avImg&&(G.avatarCategories?.[person.avImg]||"")===avatarCategory(memberGender(person)))return;
   person.avImg=nextPoolAvatar(person,peers);
@@ -2049,9 +2049,12 @@ function noAvatarMessage(gender){return (avatarCategory(gender)||"未分类")+"�
 function avatarImageIds(){
   const ids=new Set(G.avatarPool||[]);
   if(G.myAv)ids.add(G.myAv);
+  if(G.removedAv)ids.add(G.removedAv);
+  if(G.removedPoolAvatar?.id)ids.add(G.removedPoolAvatar.id);
   for(const c of S.chats){
     if(c.avImg)ids.add(c.avImg);
-    for(const m of c.grp?.members||[])if(m.avImg)ids.add(m.avImg);
+    if(c.removedAv)ids.add(c.removedAv);
+    for(const m of c.grp?.members||[]){if(m.avImg)ids.add(m.avImg);if(m.removedAv)ids.add(m.removedAv)}
   }
   return ids;
 }
@@ -2059,6 +2062,7 @@ function releaseAvatar(id){
   if(id&&!avatarImageIds().has(id)){avCache.delete(id);delImg(id)}
 }
 function renderAvatarPool(){
+  $("#undoPoolRemove").hidden=!G.removedPoolAvatar?.id;
   const list=$("#avatarPoolList");
   const category=$("#avatarCategory").value;
   list.innerHTML=(G.avatarPool||[]).filter(id=>(G.avatarCategories?.[id]||"")===category).map((id,i)=>`<span class="pool-item"><label><span class="av" data-avimg="${esc(id)}"></span><input type="checkbox" value="${esc(id)}" aria-label="选择第 ${i+1} 张头像"></label><button type="button" data-remove-avatar="${esc(id)}" aria-label="移除第 ${i+1} 张头像">×</button></span>`).join("");
@@ -2080,10 +2084,10 @@ $("#avatarMove").onclick=e=>{
   for(const input of $("#avatarPoolList").querySelectorAll("input:checked"))categories[input.value]=button.dataset.move;
   saveAvatarPool(G.avatarPool,categories);
 };
-function saveAvatarPool(ids,categories=G.avatarCategories){
+function saveAvatarPool(ids,categories=G.avatarCategories,removed=G.removedPoolAvatar){
   const tagged=Object.fromEntries(ids.filter(id=>avatarCategory(categories?.[id])).map(id=>[id,categories[id]]));
-  if(!jset(KG,{...jget(KG,{}),avatarPool:ids,avatarCategories:tagged}))return false;
-  G.avatarCategories=tagged;
+  if(!jset(KG,{...jget(KG,{}),avatarPool:ids,avatarCategories:tagged,removedPoolAvatar:removed}))return false;
+  G.removedPoolAvatar=removed;G.avatarCategories=tagged;
   G.avatarPool=ids;
   renderAvatarPool();
   return true;
@@ -2110,7 +2114,18 @@ $("#avatarPoolFiles").onchange=async e=>{
 };
 $("#avatarPoolList").onclick=e=>{
   const id=e.target.closest("[data-remove-avatar]")?.dataset.removeAvatar;
-  if(id&&saveAvatarPool(G.avatarPool.filter(x=>x!==id)))releaseAvatar(id);
+  if(!id||!confirm("从本地头像库移除这张图片？已使用它的人物会保留原头像。"))return;
+  const previous=G.removedPoolAvatar?.id;
+  const removed={id,category:G.avatarCategories?.[id]||"",index:G.avatarPool.indexOf(id)};
+  if(saveAvatarPool(G.avatarPool.filter(x=>x!==id),G.avatarCategories,removed))releaseAvatar(previous);
+};
+$("#undoPoolRemove").onclick=()=>{
+  const removed=G.removedPoolAvatar;if(!removed?.id)return;
+  const ids=G.avatarPool.filter(id=>id!==removed.id);
+  ids.splice(removed.index,0,removed.id);
+  if(saveAvatarPool(ids,{...G.avatarCategories,[removed.id]:removed.category},null)){
+    $("#avatarCategory").value=removed.category;renderAvatarPool();toast("已恢复到原分类");
+  }
 };
 function avApply(el){const id=el.dataset.avimg;if(!id)return;const d=avCache.get(id);if(d){el.style.backgroundImage=`url("${d}")`;el.style.backgroundSize="cover";el.style.backgroundPosition="center";el.textContent=""}else getImg(id).then(x=>{if(x){avCache.set(id,x);if(el.isConnected)avApply(el)}})}
 function fillAvs(root){(root||document).querySelectorAll("[data-avimg]").forEach(el=>{if(el.dataset.avimg)avApply(el)})}
@@ -2118,21 +2133,55 @@ function avSquare(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f)
 let avWho=null;
 function avPick(w){if(w!=="me"&&w!=="c"&&!chat())return;avWho=w;$("#avFile").click()}
 function avTarget(w){const c=chat();return w==="me"?G:w==="c"?c:(c&&c.grp&&c.grp.members.find(m=>m.id===w))}
+function avatarControls(w){
+  if(w==="me")return {button:$("#mAvClr"),preview:$("#mAvPrev"),key:"myAv"};
+  if(w==="c")return {button:$("#cAvClr"),preview:$("#cAvPrev"),key:"avImg"};
+  return {button:$("#mcAvClr"),preview:$("#mcBody .av"),key:"avImg"};
+}
+function refreshAvatarControl(w){
+  const o=avTarget(w),{button,preview,key}=avatarControls(w);
+  if(!o||!button||!preview)return;
+  const pending=!!button.dataset.avatarDraft,has=!!o[key];
+  const id=pending?(has?"":o.removedAv):o[key];
+  button.disabled=!has&&!o.removedAv;
+  button.textContent=pending?(has?"撤销移除":"撤销恢复"):(has||!o.removedAv?"移除头像":"恢复上次头像");
+  preview.dataset.avimg=id||"";preview.style.backgroundImage="";
+  preview.textContent=w==="me"?"我":avatarName(w==="c"?o.title:o.name);
+  avApply(preview);
+}
+function toggleAvatarDraft(w){
+  const o=avTarget(w),{button,key}=avatarControls(w);
+  if(!o)return;
+  if(button.dataset.avatarDraft)delete button.dataset.avatarDraft;
+  else{
+    if(!o[key]&&!o.removedAv)return;
+    if(o[key]&&!confirm("移除"+(w==="me"?"我的头像":"「"+(o.name||o.title)+"」的头像")+"？保存后会显示文字头像。"))return;
+    button.dataset.avatarDraft=o[key]||o.removedAv;
+  }
+  refreshAvatarControl(w);
+}
+function commitAvatarDraft(w){
+  const o=avTarget(w),{button,key}=avatarControls(w);
+  if(!button?.dataset.avatarDraft||!o)return;
+  if(button.dataset.avatarDraft===(o[key]||o.removedAv)){
+    const previous=o.removedAv;
+    if(o[key]){o.removedAv=o[key];o[key]=""}
+    else{o[key]=previous;delete o.removedAv}
+    releaseAvatar(previous);
+  }
+  delete button.dataset.avatarDraft;
+}
 function setAv(w,id){
   const o=avTarget(w);if(!o)return;
-  const key=w==="me"?"myAv":"avImg",old=o[key];
-  if(w==="me"&&!jset(KG,{...jget(KG,{}),myAv:id||""}))return;
-  o[key]=id||"";releaseAvatar(old);if(w!=="me")save();
-  render(true);renderAvPrev();renderMyAvatar();
-  if(w===mcId&&$("#sMC").classList.contains("show")){
-    const el=$("#mcBody .av");el.dataset.avimg=id;el.style.backgroundImage="";el.textContent=avatarName(o.name);avApply(el);
-  }
+  const {button,key}=avatarControls(w),old=o[key],previous=o.removedAv;
+  if(w==="me"&&!jset(KG,{...jget(KG,{}),myAv:id,removedAv:""}))return;
+  o[key]=id;delete o.removedAv;if(button)delete button.dataset.avatarDraft;
+  releaseAvatar(old);releaseAvatar(previous);if(w!=="me")save();
+  render(true);refreshAvatarControl(w);
 }
 $("#avFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||!avWho)return;try{const data=await avSquare(f),id=uid();await putImg(id,data);avCache.set(id,data);setAv(avWho,id);toast("头像已更换")}catch(er){toast(er.message||"头像处理失败")}};
-function renderAvPrev(){const c=chat();if(!c)return;const a=$("#cAvPrev");
-  a.dataset.avimg=c.avImg||"";a.style.background=GCOL[[...String(c.id)].reduce((s,x)=>s+x.charCodeAt(0),0)%GCOL.length];a.textContent=avatarName(c.title||"A");avApply(a);
-}
-function renderMyAvatar(){const b=$("#mAvPrev");b.dataset.avimg=G.myAv||"";b.style.background="#5b7aa6";b.textContent="我";avApply(b)}
+function renderAvPrev(){const c=chat();if(!c)return;$("#cAvPrev").style.backgroundColor=GCOL[[...String(c.id)].reduce((s,x)=>s+x.charCodeAt(0),0)%GCOL.length];refreshAvatarControl("c")}
+function renderMyAvatar(){$("#mAvPrev").style.backgroundColor="#5b7aa6";refreshAvatarControl("me")}
 let pickerApply=null,pickerCurrent="";
 function openAvatarPicker(gender,current,apply){
   pickerApply=apply;pickerCurrent=current||"";
@@ -2167,8 +2216,8 @@ $("#cAvRoll").onclick=()=>{
   if(!id)return toast(noAvatarMessage(gender));
   c.gender=gender;setAv("c",id);
 };
-$("#cAvUp").onclick=()=>avPick("c");$("#cAvClr").onclick=()=>{const c=chat();if(c&&c.avImg)setAv("c","")};
-$("#mAvUp").onclick=()=>avPick("me");$("#mAvClr").onclick=()=>{if(G.myAv)setAv("me","")};
+$("#cAvUp").onclick=()=>avPick("c");$("#cAvClr").onclick=()=>toggleAvatarDraft("c");
+$("#mAvUp").onclick=()=>avPick("me");$("#mAvClr").onclick=()=>toggleAvatarDraft("me");
 /* ＋ 面板：原来右下角的功能栏全部收进来 */
 function plusItems(){const items=[{id:"#fileAny",t:"图片 / 文件",svg:'<svg viewBox="0 0 24 24" class="ic"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>'}];
   document.querySelectorAll("#rtools .rb").forEach(b=>{const sv=b.querySelector("svg");items.push({id:"#"+b.id,t:b.getAttribute("aria-label")||"",svg:sv?sv.outerHTML:"",tg:b.id==="bThink"||b.id==="bWeb",on:b.classList.contains("on"),bd:b.id==="bMem"?((document.getElementById("mBd")||{}).textContent||""):""})});return items}
@@ -2527,7 +2576,7 @@ $("#bSet").onclick=()=>{loadSetUI();snapG=JSON.stringify({g:G.groups,w:G.winTpls
 $("#sCancel2").onclick=cancelSet;
 $("#sClose").onclick=async()=>{
   for(const x of dP){x.name=(x.name||"").trim()||"未命名";x.base=(x.base||"").trim();x.model=(x.model||"").trim();x.key=(x.key||"").trim();if(!/^https:\/\//i.test(x.base)){toast(`「${x.name}」的接口地址必须以 https:// 开头`);return}}
-  G.writerPersona=$("#uWriterPersona").value.trim();G.writerSource=$("#uWriterSource").value;delete G.genSrc;G.adminPersona=$("#uAdminPersona").value.trim();G.persona=$("#uPersona").value;G.remind=$("#uRemind").value;
+  commitAvatarDraft("me");G.writerPersona=$("#uWriterPersona").value.trim();G.writerSource=$("#uWriterSource").value;delete G.genSrc;G.adminPersona=$("#uAdminPersona").value.trim();G.persona=$("#uPersona").value;G.remind=$("#uRemind").value;
   G.ctx=Math.min(200,Math.max(1,parseInt($("#uCtx").value)||DEF.ctx));G.head=Math.min(50,Math.max(0,parseInt($("#uHead").value)||0));
   const t=parseFloat($("#uTemp").value);G.temp=isNaN(t)?DEF.temp:Math.min(2,Math.max(0,t));const tp=parseFloat($("#uTopp").value);G.topp=isNaN(tp)?DEF.topp:Math.min(1,Math.max(0.1,tp));G.autoFix=$("#uFix").checked;G.copyBox=$("#uCopy").checked;G.streamMode=$("#uStream").value;G.follow=$("#uFollow").checked;
   G.web=$("#uWeb").checked;G.think=$("#uThink").checked;G.sumAuto=$("#uSumAuto").checked;G.sumStep=Math.min(200,Math.max(6,parseInt($("#uSumStep").value)||20));G.sumMax=Math.min(6000,Math.max(300,parseInt($("#uSumMax").value)||1500));G.webModel=$("#uWebModel").value.trim()||"deepseek-flash";
